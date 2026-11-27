@@ -1845,7 +1845,7 @@ const MODULES = [
 const userById = id => D.users.find(u => u.id === id);
 const uname = id => { const u = userById(id); return u ? u.name : (id ? id : 'Ubemandet'); };
 const typeChip = (t, extra) => '<span class="chip t-' + t + '">' + t + '</span>' + (extra || '');
-const absChip = t => '<span class="chip a-' + C.ABS_CODES[t] + '" title="' + esc(t) + '">' + C.ABS_CODES[t] + '</span>';
+const absChip = t => '<span class="chip a-' + C.ABS_CODES[t] + '" title="' + esc(t === 'Praktikantdag' ? 'Praktikantdag – produktionsfri, ikke med i vagtrullen' : t) + '">' + C.ABS_CODES[t] + '</span>';
 const dIn = v => (v ? C.fromISO(v) : null);
 function userOptions(sel, opts) {
   opts = opts || {};
@@ -2466,7 +2466,7 @@ function matrixHTML(o) {
 }
 function legendHTML() {
   return '<div class="legend">' + C.TYPES.map(t => '<span>' + typeChip(t) + C.TYPE_NAMES[t] + '</span>').join('') +
-    C.ABS_TYPES.map(t => '<span>' + absChip(t) + t + '</span>').join('') +
+    C.ABS_TYPES.map(t => '<span>' + absChip(t) + (t === 'Praktikantdag' ? 'Praktikantdag (produktionsfri)' : t) + '</span>').join('') +
     '<span><span class="chip uns">NV?</span>Ubemandet</span><span><span class="chip conf">WV</span>Regelbrud/konflikt</span><span><span class="chip t-NV">NV<span class="m">•</span></span>Manuelt ændret</span><span><span class="chip add">+SN</span>Ikke oprettet</span><span><span class="chip inact">–</span>Ikke nødvendig</span></div>';
 }
 function violationMap(data) {
@@ -2884,6 +2884,7 @@ VIEWS.fravaer = function () {
   if (F.tab === 'D' || F.type === 'Vagtfritagelse') {
     h += '<p class="small" style="margin:12px 0 4px"><b>Vagtfritagelse</b> <span class="muted">– ' + (F.tab === 'D' ? 'valgfrit; sætter typen til Vagtfritagelse' : 'vælg ingen for at fritage fra alle vagter') + '</span></p><div class="checks">' + EX_OPTS.map(([k, l]) => '<label class="c"><input type="checkbox" data-bind="abs.form.ex" data-list value="' + k + '"' + (F.ex.includes(k) ? ' checked' : '') + '>' + l + '</label>').join('') + '</div>';
   }
+  if (F.type === 'Praktikantdag') { const pu = userById(F.user); h += '<div class="msg" style="margin-top:12px"><b>Praktikantdag</b> er en produktionsfri arbejdsdag: Praktikanten er på arbejde, men ikke med i det redaktionelle rul og kan ikke få vagter, der dækker dagen. Vælg Gentagelse (fane D), hvis det er en fast ugedag.' + (pu && pu.role !== 'Praktikant' ? '<br><span class="err-t">Bemærk: ' + esc(pu.name) + ' er registreret som ' + esc(pu.role.toLowerCase()) + ', ikke praktikant.</span>' : '') + '</div>'; }
   if (F.type !== 'Vagtfritagelse' && F.tab !== 'D') h += '<p class="small muted" style="margin:10px 0 0">Heldagsfravær blokerer alle vagter på dagene – også begge søndagstyper. Fravær på én dag i en vagtblok udelukker hele blokken.</p>';
   h += '</div><div class="row" style="margin-top:14px"><button class="btn pri" data-act="absSave">Gem registrering</button><button class="btn ghost" data-act="absResetForm">Ryd formular</button></div></div></div>';
 
