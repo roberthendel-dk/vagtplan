@@ -374,6 +374,10 @@ table.upc th{white-space:nowrap}
 .todayl .tp:hover{text-decoration:underline}
 .robadge{display:block;margin-top:8px;color:#f5b759;font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 
+.seg.sm button{padding:4px 9px;font-size:12.5px}
+.plist .pr{align-items:flex-end;gap:10px}
+.plist .pr .seg{margin-bottom:4px}
+
 </style>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
@@ -907,6 +911,14 @@ function VPCORE() {
     addLog(data, 'Gendannelse', '', '', '', '', 'Version ' + a.version + ' gendannet som ny aktiv kopi (' + Object.keys(restored).length + ' blokke)');
     const v = validate(makeCtx(data));
     return { ok: true, count: Object.keys(restored).length, violations: v };
+  }
+  /** Sletter arkiverede versioner permanent. Sletningen noteres i ændringsloggen. */
+  function deleteArchives(data, ids) {
+    const set = new Set(ids);
+    const gone = data.archive.filter(a => set.has(a.id));
+    data.archive = data.archive.filter(a => !set.has(a.id));
+    for (const a of gone) addLog(data, 'Sletning', '', '', '', '', 'Arkivversion ' + a.version + (a.title ? ' (' + a.title + ')' : '') + ', ' + fmtISO(a.start) + ' – ' + fmtISO(a.end) + ', ' + a.rows.length + ' vagtdage slettet permanent');
+    return gone.length;
   }
   function compareArchives(a, b) {
     const ma = new Map(), mb = new Map();
@@ -1759,6 +1771,14 @@ function VPCORE() {
       const ms = Date.now() - t;
       return { ok: ms < 1200 && r.report.violations.length === 0, detail: ms + ' ms, ' + r.report.unstaffed + ' ubemandede, ' + r.report.runs + ' gennemløb' };
     });
+    T('Permanent sletning af arkiveret vagtplan bevarer aktiv plan og andre versioner', () => {
+      const d = mk(12); gen(d, 2026, 42, 4);
+      archiveBlocks(d, Object.values(d.blocks), 'Manuel', 'A'); archiveBlocks(d, Object.values(d.blocks), 'Manuel', 'B');
+      const n = Object.keys(d.blocks).length, keep = d.archive[1].id;
+      const del = deleteArchives(d, [d.archive[0].id]);
+      const back = fromAOA(toAOA(d)).data;
+      return { ok: del === 1 && d.archive.length === 1 && d.archive[0].id === keep && Object.keys(d.blocks).length === n && back.archive.length === 1 && d.log.some(l => l.action === 'Sletning'), detail: 'slettet 1, 1 version tilbage, aktiv plan uændret' };
+    });
     T('Justerbart antal nyhedsvagter: 3 NV pr. uge planlægges, 1 NV pr. uge giver færre blokke', () => {
       const d = mk(18); d.settings.nvCount = 3;
       const r3 = plan({ users: d.users, absences: [], blocks: {}, settings: d.settings, startWi: wiOf(2026, 40), weeks: 8, keepManual: true, seed: 3, timeBudget: 200 });
@@ -1780,7 +1800,7 @@ function VPCORE() {
     blockId, parseBlockId, makeBlock, blockDays, blockWi, shiftId, blockLabel,
     defaultSettings, emptyData, absAffects, absDescribe, absRange, allowedTypes, isExperienced, sortUsers, roleOrder,
     makeCtx, staticReason, validate, tryChanges, candidateReason, addLog, applyAssign, planSwap, applySwap,
-    archiveBlocks, archiveSummary, archiveToBlocks, restoreArchive, compareArchives, blocksInRange, snapshotRows,
+    archiveBlocks, deleteArchives, archiveSummary, archiveToBlocks, restoreArchive, compareArchives, blocksInRange, snapshotRows,
     resetBlocks, plan, applyPlan, explainUnstaffed, computeStats, statsBlocks, toAOA, fromAOA, selfTest
   };
 }
@@ -1804,7 +1824,7 @@ const S = {
   module: 'overblik', dirty: false, handle: null, fileName: '', fileLastMod: null, lastSavedAt: '', perm: 'none', saveError: '',
   bannerClosed: false, lastReport: null, selftest: null,
   plan: { view: '4w', anchor: C.monday(C.todayDn()), from: '', to: '', f: { user: '', role: '', type: '', abs: '', unstaffed: false, manual: false } },
-  abs: { form: { tab: 'A', user: '', type: 'Ferie', note: '', ex: [], A: { s: '', e: '' }, B: [{ s: '', e: '' }, { s: '', e: '' }], C: { year: C.isoWeek(C.todayDn()).year, weeks: '' }, D: { s: '', e: '', interval: 'Ugentlig', days: [] } }, f: { user: '', type: '', from: '', to: '', q: '' }, sel: new Set() },
+  abs: { form: { tab: 'A', user: '', type: 'Ferie', note: '', ex: [], A: { s: '', e: '', mode: 'day' }, B: [{ s: '', e: '', mode: 'day' }, { s: '', e: '', mode: 'day' }], C: { year: C.isoWeek(C.todayDn()).year, weeks: '' }, D: { s: '', e: '', interval: 'Ugentlig', days: [] } }, f: { user: '', type: '', from: '', to: '', q: '' }, sel: new Set() },
   emp: { inactive: false, q: '' },
   swap: { mode: 'overdrag', a: '', ba: '', b: '', bb: '', reason: '', result: null },
   stats: { period: 'year', y: C.ymd(C.todayDn()).y, n: 1, from: '', to: '', user: '', role: '', type: '', archive: '' },
@@ -2838,7 +2858,7 @@ const EX_OPTS = [['NV', 'Fritaget for nyhedsvagt (NV)'], ['MN', 'Fritaget for mo
 
 VIEWS.fravaer = function () {
   const F = S.abs.form;
-  const tabs = [['A', 'Dato eller periode'], ['B', 'Flere perioder'], ['C', 'Ugenumre'], ['D', 'Gentagelse']];
+  const tabs = [['A', 'Dag eller periode'], ['B', 'Flere dage og perioder'], ['C', 'Ugenumre'], ['D', 'Gentagelse']];
   let h = '<div class="panel"><div class="ph"><h2>Ny registrering</h2></div><div class="pb">';
   if (!D.users.length) h += '<div class="msg">Opret medarbejdere, før der registreres fravær. <a href="#" data-act="nav" data-m="medarbejdere">Gå til medarbejdere</a></div>';
   h += '<div class="tabs">' + tabs.map(([k, l]) => '<button data-act="absTab" data-t="' + k + '" class="' + (F.tab === k ? 'on' : '') + '">' + k + '. ' + l + '</button>').join('') + '</div>';
@@ -2846,8 +2866,12 @@ VIEWS.fravaer = function () {
     '<label class="f"><span class="req">Type</span><select data-bind="abs.form.type" data-rr>' + C.ABS_TYPES.map(t => opt(t, t, F.type)).join('') + '</select></label>' +
     '<label class="f">Notat<input type="text" data-bind="abs.form.note" value="' + esc(F.note) + '" maxlength="200"></label></div>';
   h += '<div style="margin-top:12px">';
-  if (F.tab === 'A') h += '<div class="row"><label class="f"><span class="req">Dato / startdato</span><input type="date" data-bind="abs.form.A.s" value="' + esc(F.A.s) + '"></label><label class="f">Slutdato (valgfri)<input type="date" data-bind="abs.form.A.e" value="' + esc(F.A.e) + '"></label></div>';
-  if (F.tab === 'B') h += '<div class="plist">' + F.B.map((p, i) => '<div class="pr"><label class="f">Fra<input type="date" data-bind="abs.form.B.' + i + '.s" value="' + esc(p.s) + '"></label><label class="f">Til<input type="date" data-bind="abs.form.B.' + i + '.e" value="' + esc(p.e) + '"></label>' + (F.B.length > 1 ? '<button class="btn sm ghost" data-act="absDelP" data-i="' + i + '" title="Fjern periode">✕</button>' : '') + '</div>').join('') + '</div><button class="btn sm" data-act="absAddP">+ Tilføj periode</button>';
+  const dateRow = (path, p, i) => '<div class="pr"><div class="seg sm"><button data-act="absMode" data-p="' + path + '" data-m="day" class="' + (p.mode !== 'range' ? 'on' : '') + '">Én dag</button><button data-act="absMode" data-p="' + path + '" data-m="range" class="' + (p.mode === 'range' ? 'on' : '') + '">Periode</button></div>' +
+    (p.mode === 'range' ? '<label class="f"><span class="req">Fra</span><input type="date" data-bind="abs.form.' + path + '.s" value="' + esc(p.s) + '"></label><label class="f"><span class="req">Til</span><input type="date" data-bind="abs.form.' + path + '.e" value="' + esc(p.e) + '"></label>'
+      : '<label class="f"><span class="req">Dato</span><input type="date" data-bind="abs.form.' + path + '.s" value="' + esc(p.s) + '"></label>') +
+    (i != null && F.B.length > 1 ? '<button class="btn sm ghost" data-act="absDelP" data-i="' + i + '" title="Fjern">✕</button>' : '') + '</div>';
+  if (F.tab === 'A') h += '<div class="plist">' + dateRow('A', F.A) + '</div>';
+  if (F.tab === 'B') h += '<div class="plist">' + F.B.map((p, i) => dateRow('B.' + i, p, i)).join('') + '</div><div class="row c"><button class="btn sm" data-act="absAddP" data-m="day">+ Tilføj dag</button><button class="btn sm" data-act="absAddP" data-m="range">+ Tilføj periode</button></div>';
   if (F.tab === 'C') {
     const pr = C.parseWeekList(F.C.weeks, +F.C.year);
     h += '<div class="row"><label class="f">ISO-år<select data-bind="abs.form.C.year" data-num data-rr>' + yearOptions(F.C.year, 1, 3) + '</select></label><label class="f" style="flex:1;max-width:340px"><span class="req">Ugenumre</span><input type="text" data-bind="abs.form.C.weeks" data-rr value="' + esc(F.C.weeks) + '" placeholder="Fx 42, 45-47, 50"></label><span class="small muted">Formater: 42 · 42, 44, 46 · 42-45 · 42, 45-47, 50 · 52-53. ' + F.C.year + ' har ' + C.weeksInYear(+F.C.year) + ' uger.</span></div>';
@@ -2910,8 +2934,9 @@ function absFormRows() {
     if (b == null || b < a) { errs.push((lbl || '') + 'Slutdatoen skal ligge på eller efter startdatoen.'); return; }
     rows.push(Object.assign({}, base, { start: C.toISO(a), end: C.toISO(b) }));
   };
-  if (F.tab === 'A') per(F.A.s, F.A.e);
-  if (F.tab === 'B') { const ps = F.B.filter(p => p.s || p.e); if (!ps.length) errs.push('Angiv mindst én periode.'); ps.forEach((p, i) => per(p.s, p.e || p.s, 'Periode ' + (i + 1) + ': ')); }
+  const one = (p, lbl) => { if (p.mode === 'range' && !p.e) { errs.push(lbl + 'Angiv en slutdato – eller vælg Én dag.'); return; } per(p.s, p.mode === 'range' ? p.e : p.s, lbl); };
+  if (F.tab === 'A') one(F.A, '');
+  if (F.tab === 'B') { const ps = F.B.filter(p => p.s || p.e); if (!ps.length) errs.push('Angiv mindst én dag eller periode.'); ps.forEach((p, i) => one(p, (p.mode === 'range' ? 'Periode ' : 'Dag ') + (i + 1) + ': ')); }
   if (F.tab === 'C') { const r = C.parseWeekList(F.C.weeks, +F.C.year); errs.push(...r.errors); if (!r.errors.length) for (const w of r.weeks) { const s = C.weekStart(+F.C.year, w); rows.push(Object.assign({}, base, { start: C.toISO(s), end: C.toISO(s + 6), note: base.note || ('Uge ' + w + ' · ' + F.C.year) })); } }
   if (F.tab === 'D') {
     const a = dIn(F.D.s), b = dIn(F.D.e);
@@ -2997,9 +3022,10 @@ function seriesDialog(sid) {
 }
 Object.assign(ACT, {
   absTab: el => { S.abs.form.tab = el.dataset.t; render(); },
-  absAddP: () => { S.abs.form.B.push({ s: '', e: '' }); render(); },
+  absAddP: el => { S.abs.form.B.push({ s: '', e: '', mode: el.dataset.m || 'day' }); render(); },
+  absMode: el => { const o = getPath(S.abs.form, el.dataset.p); o.mode = el.dataset.m; if (o.mode === 'day') o.e = ''; render(); },
   absDelP: el => { S.abs.form.B.splice(+el.dataset.i, 1); render(); },
-  absResetForm: () => { const F = S.abs.form; Object.assign(F, { note: '', ex: [], A: { s: '', e: '' }, B: [{ s: '', e: '' }, { s: '', e: '' }], C: { year: F.C.year, weeks: '' }, D: { s: '', e: '', interval: 'Ugentlig', days: [] } }); render(); },
+  absResetForm: () => { const F = S.abs.form; Object.assign(F, { note: '', ex: [], A: { s: '', e: '', mode: 'day' }, B: [{ s: '', e: '', mode: 'day' }, { s: '', e: '', mode: 'day' }], C: { year: F.C.year, weeks: '' }, D: { s: '', e: '', interval: 'Ugentlig', days: [] } }); render(); },
   absSave: async () => {
     const r = absFormRows();
     if (r.errs.length) { modal({ title: 'Registreringen kan ikke gemmes', body: '<div class="msg err">' + r.errs.map(esc).join('<br>') + '</div>' }); return; }
@@ -3233,7 +3259,8 @@ VIEWS.arkiv = function () {
   for (const id of [...A.sel]) if (!D.archive.some(a => a.id === id)) A.sel.delete(id);
   let h = '<div class="toolbar"><input type="search" placeholder="Søg titel, kommentar, navn…" data-bind="arch.q" data-rr value="' + esc(A.q) + '"><span class="lbl">År</span><select data-bind="arch.year" data-rr>' + opt('', 'Alle', A.year) + yearOptions(A.year, 5, 3) + '</select><span class="lbl">Uge</span><input type="number" min="1" max="53" style="width:62px" data-bind="arch.week" data-rr value="' + esc(A.week) + '">' +
     '<span class="lbl">Periode</span><input type="date" data-bind="arch.from" data-rr value="' + esc(A.from) + '"> – <input type="date" data-bind="arch.to" data-rr value="' + esc(A.to) + '"><span class="sp"></span>' +
-    (A.sel.size === 2 ? '<button class="btn" data-act="archCompare">Sammenlign de to valgte</button>' : '<span class="small muted">Vælg to versioner for at sammenligne</span>') + '</div>';
+    (A.sel.size === 2 ? '<button class="btn" data-act="archCompare">Sammenlign de to valgte</button>' : '<span class="small muted">Vælg to versioner for at sammenligne</span>') +
+    (A.sel.size && !RO ? '<button class="btn dan" data-act="archDelete">Slet ' + A.sel.size + ' valgte…</button>' : '') + '</div>';
   h += '<div class="panel">';
   if (!list.length) h += '<div class="empty">' + (D.archive.length ? 'Ingen versioner matcher.' : 'Arkivet er tomt. Versioner arkiveres automatisk før generering, nulstilling og gendannelse – og manuelt med knappen ovenfor.') + '</div>';
   else {
@@ -3241,7 +3268,7 @@ VIEWS.arkiv = function () {
     for (const a of list) {
       const sm = C.archiveSummary(a);
       h += '<tr><td><input type="checkbox" data-act="archSel" data-id="' + esc(a.id) + '"' + (A.sel.has(a.id) ? ' checked' : '') + '></td><td class="n"><b>' + esc(a.version) + '</b></td><td>' + (a.title ? '<b>' + esc(a.title) + '</b><br>' : '') + '<span class="small muted">' + esc(a.reason) + (a.comment ? ' · ' + esc(a.comment) : '') + '</span></td><td>' + esc(C.fmtStamp(a.at)) + '</td><td>' + C.fmtISO(a.start) + ' – ' + C.fmtISO(a.end) + '</td><td class="n">' + sm.weeks + '</td><td class="n">' + sm.blocks + ' <span class="muted small">(' + sm.shifts + ' dage)</span></td><td class="n">' + sm.users + '</td>' +
-        '<td style="white-space:nowrap"><button class="btn sm pri" data-act="archOpen" data-id="' + esc(a.id) + '">Åbn</button><button class="btn sm" data-act="archExport" data-id="' + esc(a.id) + '">Eksportér</button><button class="btn sm" data-act="archRestore" data-id="' + esc(a.id) + '">Gendan…</button></td></tr>';
+        '<td style="white-space:nowrap"><button class="btn sm pri" data-act="archOpen" data-id="' + esc(a.id) + '">Åbn</button><button class="btn sm" data-act="archExport" data-id="' + esc(a.id) + '">Eksportér</button><button class="btn sm" data-act="archRestore" data-id="' + esc(a.id) + '">Gendan…</button><button class="btn sm ghost" data-act="archDelete" data-id="' + esc(a.id) + '" title="Slet permanent">Slet…</button></td></tr>';
     }
     h += '</tbody></table></div>';
   }
@@ -3260,7 +3287,7 @@ function archiveView() {
   const full = S.arch.anchor === 'all';
   const from = full ? C.monday(s) : S.arch.anchor, to = full ? C.monday(e) + 6 : S.arch.anchor + 27;
   const sm = C.archiveSummary(a);
-  let h = '<div class="toolbar"><button class="btn" data-act="archBack">‹ Tilbage til arkivet</button><span class="sp"></span><button class="btn" data-act="archNav" data-d="-7">‹ Forrige uge</button><button class="btn" data-act="archNav" data-d="7">Næste uge ›</button><button class="btn" data-act="archAll">Hele versionen</button><button class="btn" data-act="archPrint" data-id="' + esc(a.id) + '">Print</button><button class="btn" data-act="archExport" data-id="' + esc(a.id) + '">Eksportér</button><button class="btn" data-act="archRestore" data-id="' + esc(a.id) + '">Gendan…</button></div>';
+  let h = '<div class="toolbar"><button class="btn" data-act="archBack">‹ Tilbage til arkivet</button><span class="sp"></span><button class="btn" data-act="archNav" data-d="-7">‹ Forrige uge</button><button class="btn" data-act="archNav" data-d="7">Næste uge ›</button><button class="btn" data-act="archAll">Hele versionen</button><button class="btn" data-act="archPrint" data-id="' + esc(a.id) + '">Print</button><button class="btn" data-act="archExport" data-id="' + esc(a.id) + '">Eksportér</button><button class="btn" data-act="archRestore" data-id="' + esc(a.id) + '">Gendan…</button><button class="btn dan" data-act="archDelete" data-id="' + esc(a.id) + '">Slet…</button></div>';
   h += '<div class="msg"><b>Version ' + esc(a.version) + (a.title ? ' – ' + esc(a.title) : '') + '</b> · skrivebeskyttet · arkiveret ' + esc(C.fmtStamp(a.at)) + ' · ' + esc(a.reason) + (a.comment ? ' · ' + esc(a.comment) : '') + '<br>Periode ' + C.fmtISO(a.start) + ' – ' + C.fmtISO(a.end) + ' · ' + sm.blocks + ' vagtblokke · ' + sm.users + ' medarbejdere</div>';
   h += '<div class="mwrap">' + matrixHTML({ from, to, blocks: C.archiveToBlocks(a), users: archiveUsers(a), readonly: true, f: {} }) + '</div>' + legendHTML();
   return h;
@@ -3282,7 +3309,29 @@ Object.assign(ACT, {
   archBack: () => { S.arch.open = null; render(); },
   archNav: el => { if (S.arch.anchor === 'all') { const a = D.archive.find(x => x.id === S.arch.open); S.arch.anchor = C.monday(C.fromISO(a.start)); } S.arch.anchor += +el.dataset.d; render(); },
   archAll: () => { S.arch.anchor = 'all'; render(); },
-  archSel: el => { if (el.checked) { S.arch.sel.add(el.dataset.id); while (S.arch.sel.size > 2) S.arch.sel.delete([...S.arch.sel][0]); } else S.arch.sel.delete(el.dataset.id); render(); },
+  archSel: el => { if (el.checked) S.arch.sel.add(el.dataset.id); else S.arch.sel.delete(el.dataset.id); render(); },
+  archDelete: el => {
+    const ids = el.dataset.id ? [el.dataset.id] : [...S.arch.sel];
+    const list = D.archive.filter(a => ids.includes(a.id)).sort((x, y) => (+x.version) - (+y.version));
+    if (!list.length) return;
+    const body = '<p style="margin-top:0">' + (list.length === 1 ? 'Denne arkiverede vagtplan' : 'Disse ' + list.length + ' arkiverede vagtplaner') + ' slettes <b>permanent</b>:</p>' +
+      '<ul class="plain small" style="max-height:200px;overflow:auto">' + list.map(a => '<li><b>Version ' + esc(a.version) + '</b>' + (a.title ? ' – ' + esc(a.title) : '') + ' · ' + C.fmtISO(a.start) + ' – ' + C.fmtISO(a.end) + ' · ' + C.archiveSummary(a).blocks + ' vagter · arkiveret ' + esc(C.fmtStamp(a.at)) + '</li>').join('') + '</ul>' +
+      '<div class="msg err">Det kan ikke fortrydes i appen. Når ændringen er gemt, er versionen også væk fra Excel-filen. Den aktive vagtplan, medarbejdere og fravær berøres ikke. Sletningen noteres i ændringsloggen.</div>' +
+      '<label class="c"><input type="checkbox" id="delOk">Jeg forstår, at sletningen er permanent</label>' +
+      '<p class="small muted">Vil du gemme en kopi først, så brug <b>Eksportér</b> på versionen eller <b>Sikkerhedskopi</b> under Indstillinger.</p>';
+    modal({
+      title: list.length === 1 ? 'Slet arkiveret vagtplan' : 'Slet ' + list.length + ' arkiverede vagtplaner', body, buttons: [{ label: 'Annullér' }, {
+        label: 'Slet permanent', cls: 'dan', onClick: dlg => {
+          if (!$('#delOk', dlg).checked) { toast('Sæt flueben for at bekræfte sletningen.', true); return false; }
+          const n = C.deleteArchives(D, list.map(a => a.id));
+          for (const a of list) S.arch.sel.delete(a.id);
+          if (list.some(a => a.id === S.arch.open)) S.arch.open = null;
+          if (list.some(a => a.id === S.stats.archive)) S.stats.archive = '';
+          touch(n === 1 ? 'Version ' + list[0].version + ' er slettet permanent.' : n + ' arkiverede vagtplaner er slettet permanent.');
+        }
+      }]
+    });
+  },
   archExport: el => { const a = D.archive.find(x => x.id === el.dataset.id); if (a) exportArchive(a); },
   archPrint: el => { const a = D.archive.find(x => x.id === el.dataset.id); if (!a) return; doPrintPlan({ from: C.monday(C.fromISO(a.start)), to: C.monday(C.fromISO(a.end)) + 6, format: D.settings.printFormat, title: 'Vagtplan – arkivversion ' + a.version + (a.title ? ' (' + a.title + ')' : ''), blocks: C.archiveToBlocks(a), users: archiveUsers(a) }); },
   archCompare: () => {
