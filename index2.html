@@ -445,6 +445,16 @@ table.upc th{white-space:nowrap}
 .plist .pr{align-items:flex-end;gap:10px}
 .plist .pr .seg{margin-bottom:4px}
 
+.wg{margin-bottom:12px}.wg:last-child{margin-bottom:0}
+.wgh{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.wgh .n{background:var(--sunken);color:var(--ink);border-radius:999px;padding:0 7px;font-size:11px;letter-spacing:0}
+.wgb{display:flex;flex-wrap:wrap;gap:6px}
+.wp{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:500;background:#fff;cursor:pointer}
+.wp:hover{border-color:var(--line2);background:var(--soft)}
+.wp.sh{font-weight:600;padding-left:4px}
+.wg.aw .wp,.wg.pf .wp{color:var(--muted)}
+.wp .chip{min-width:0}
+
 </style>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
@@ -2365,8 +2375,33 @@ VIEWS.overblik = function () {
   let att = '';
   const attItems = viol.map(v => ({ b: D.blocks[v.blockId], tag: 'Regelbrud', msg: v.msg })).concat(uns.map(b => ({ b, tag: 'Ubemandet' })));
   for (const x of attItems.slice(0, 7)) att += '<div class="ai" data-act="editBlock" data-id="' + x.b.id + '"' + (x.msg ? ' data-tip="' + esc(x.msg.replace(/^Afvist: /, '')) + '"' : '') + '><span class="tag err">' + x.tag + '</span><span class="al">' + esc(C.blockLabel(x.b)) + '</span></div>';
- const nowB = blocks.filter(b => b.userId && C.blockDays(b).includes(td)).sort((a, b) => C.TYPES.indexOf(a.type) - C.TYPES.indexOf(b.type));
-  const todayH = '<div class="todayl"><b>På vagt i dag</b> <span class="muted">' + C.WD_NAMES[C.wd(td)] + ' ' + C.fmtShort(td) + '</span>' + (nowB.length ? nowB.map(b => '<span class="tp" data-act="editBlock" data-id="' + b.id + '">' + typeChip(b.type) + esc(uname(b.userId)) + '</span>').join('') : '<span class="muted">– ingen vagter i dag</span>') + '</div>';
+  /* ---- Er på arbejde (dagvagter fremgår ikke af planen, men af dashboardet) ---- */
+  const wd0 = td + (S.dashDay || 0);
+  const wdIsWeekend = C.wd(wd0) >= 5;
+  const onShift = [], dayShift = [], prodFri = [], away = [];
+  for (const u of C.sortUsers(D.users.filter(x => x.status === 'Aktiv'))) {
+    const sd = C.fromISO(u.start), ed = C.fromISO(u.end);
+    if ((sd != null && wd0 < sd) || (ed != null && wd0 > ed)) continue;
+    const sh = blocks.filter(b => b.userId === u.id && C.blockDays(b).includes(wd0));
+    if (sh.length) { for (const b of sh) onShift.push({ u, b }); continue; }
+    if (wdIsWeekend) continue;
+    const a = D.absences.find(x => x.userId === u.id && x.type !== 'Vagtfritagelse' && C.absAffects(x, wd0, null));
+    if (!a) dayShift.push(u);
+    else if (a.type === 'Praktikantdag') prodFri.push(u);
+    else away.push({ u, a });
+  }
+  onShift.sort((x, y) => C.TYPES.indexOf(x.b.type) - C.TYPES.indexOf(y.b.type) || (x.b.slot || 0) - (y.b.slot || 0));
+  const pills = arr => arr.map(u => '<span class="wp" data-act="gotoUser" data-id="' + esc(u.id) + '">' + esc(u.name) + '</span>').join('');
+  const grp = (title, n, inner, cls) => '<div class="wg ' + (cls || '') + '"><div class="wgh">' + title + ' <span class="n">' + n + '</span></div><div class="wgb">' + inner + '</div></div>';
+  const dayLbl = (S.dashDay ? '' : 'I dag · ') + C.WD_NAMES[C.wd(wd0)] + ' ' + C.fmtShort(wd0);
+  const workP = '<div class="panel"><div class="ph"><h2>Er på arbejde <span class="hmuted">' + dayLbl + '</span></h2><span class="sp"></span><div class="navgrp"><button class="btn sm" data-act="dashDay" data-d="-1" title="Forrige dag">‹</button><button class="btn sm" data-act="dashDay" data-d="0">I dag</button><button class="btn sm" data-act="dashDay" data-d="1" title="Næste dag">›</button></div></div><div class="pb">' +
+    grp('På vagt', onShift.length, onShift.length ? onShift.map(x => '<span class="wp sh" data-act="editBlock" data-id="' + x.b.id + '">' + typeChip(x.b.type) + esc(x.u.name) + '</span>').join('') : '<span class="muted small">Ingen vagter' + (wdIsWeekend ? '' : ' denne dag') + '</span>') +
+    (wdIsWeekend ? '<p class="small muted" style="margin:10px 0 0">Weekend – kun vagthavende er på arbejde.</p>' :
+      grp('Almindelig dagvagt', dayShift.length, dayShift.length ? pills(dayShift) : '<span class="muted small">Ingen</span>') +
+      (prodFri.length ? grp('Produktionsfri (praktikantdag)', prodFri.length, pills(prodFri), 'pf') : '') +
+      (away.length ? grp('Fraværende', away.length, away.map(x => '<span class="wp aw" data-act="gotoAbs" data-id="' + esc(x.u.id) + '">' + absChip(x.a.type) + esc(x.u.name) + '</span>').join(''), 'aw') : '')) +
+    '</div></div>';
+  const todayH = '';
   const weekP = 
     '<div class="panel"><div class="ph"><h2>' + (off ? 'Næste uge' : 'Denne uge') + ' <span class="hmuted">uge ' + dw.week + ' · ' + C.fmtShort(C.wiStart(wi + off)) + '–' + C.fmtShort(C.wiStart(wi + off) + 6) + '</span></h2><span class="sp"></span><div class="seg"><button data-act="dashWeek" data-o="0" class="' + (off ? '' : 'on') + '">Denne uge</button><button data-act="dashWeek" data-o="1" class="' + (off ? 'on' : '') + '">Næste uge</button></div></div><div class="pb">' + todayH + '<div class="tiles" style="--k:' + C.KINDS.length + '">' + tiles + '</div></div></div>';
   const attP = '<div class="panel"><div class="ph"><h2>Kræver opmærksomhed</h2><span class="sp"></span>' + (attItems.length ? '<span class="cnt-b">' + attItems.length + '</span>' : '') + '</div>' +
@@ -2435,7 +2470,7 @@ VIEWS.overblik = function () {
 
   const statusP = '<div class="statusline"><span>Fil: <b>' + (S.fileName ? esc(S.fileName) : 'ingen') + '</b></span><span>Senest gemt: <b>' + (S.lastSavedAt ? esc(C.fmtStamp(S.lastSavedAt)) : '–') + '</b></span><span>Ugemte ændringer: <b class="' + (S.dirty ? 'err-t' : '') + '">' + (S.dirty ? 'ja' : 'nej') + '</b></span><span>Senest genereret: <b>' + (D.meta.lastGenerated ? esc(C.fmtStamp(D.meta.lastGenerated)) : '–') + '</b>' + (S.lastReport ? ' <a href="#" data-act="showReport">rapport</a>' : '') + '</span><span>Arkiverede versioner: <b>' + D.archive.length + '</b></span></div>';
   // Rækkefølge: det vigtigste først – dagens og ugens vagter, fravær og de kommende uger
-  return '<div class="dash">' + weekP + absP + '</div>' +
+  return '<div class="dash">' + workP + absP + '</div>' + weekP +
     upP + kpiH +
     '<div class="dash">' + covP + attP + '</div>' + chartsP +
     '<div class="panel"><h2>Data og lagring</h2><div class="pb">' + statusP + '</div></div>';
@@ -2448,6 +2483,7 @@ document.addEventListener('mousemove', e => { if (TIP.style.display !== 'block')
 document.addEventListener('scroll', () => { TIP.style.display = 'none'; }, true);
 Object.assign(ACT, {
   dashWeek: el => { S.dashWeek = +el.dataset.o; render(); },
+  dashDay: el => { const d = +el.dataset.d; S.dashDay = d === 0 ? 0 : (S.dashDay || 0) + d; render(); },
   dashUnstaffed: () => { S.module = 'vagtplan'; S.plan.view = '26w'; S.plan.anchor = C.monday(C.todayDn()); S.plan.f = { user: '', role: '', type: '', abs: '', unstaffed: true, manual: false }; render(); }
 });
 
