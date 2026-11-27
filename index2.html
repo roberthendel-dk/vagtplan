@@ -270,11 +270,78 @@ ul.plain li{margin:2px 0}
 
 #print-area{display:none}
 @media (max-width:900px){
-  #app{grid-template-columns:1fr}
-  #side{position:static;height:auto}
-  #nav{display:flex;flex-wrap:wrap}
-  #nav button{width:auto}
+  /* Mobil: kompakt sort topbjælke med vandret menu, indhold i fuld bredde */
+  #app{grid-template-columns:minmax(0,1fr);background:none}
+  #mainwrap{min-width:0;overflow-x:hidden}
+  #side{position:static;height:auto;padding:10px 12px 8px;overflow:visible;flex-direction:column;gap:6px}
+  .brand{font-size:18px;padding:0 4px}
+  .brandline{display:none}
+  .robadge{display:inline-block;margin:0 0 0 8px;font-size:10px}
+  #nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px}
+  #nav::-webkit-scrollbar{display:none}
+  #nav button{width:auto;flex:none;padding:6px 10px;white-space:nowrap}
+  #nav svg{display:none}
+  .filebox{margin:0;padding:6px 4px 0;border-top:1px solid #2c2a26;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+  .filebox>strong,.filebox .fsub{display:none}
+  .fstat{font-size:12.5px;flex:1 1 100%;min-width:0}
+  .fstat span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .filebox>button,.filebox .fbrow button{width:auto;margin:0;padding:5px 10px;font-size:12.5px}
+  .filebox .fbrow{display:flex;gap:6px}
+  .filebox .links{display:none}
+  .foot{display:none}
+  #top{padding:14px 14px 0;min-height:0;flex-wrap:wrap}
+  #top h1{font-size:21px}
+  #main{padding:12px 14px 40px}
+  .banner{margin:10px 14px 0;flex-direction:column;align-items:flex-start}
   .grid2,.grid3{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi{padding:11px 12px}
+  .kpi .v{font-size:22px}
+  .kpi:last-child:nth-child(odd){grid-column:span 2}
+  .banner .bact{flex-wrap:wrap}
+  .panel>h2,.ph{padding:14px 14px 0;flex-wrap:wrap}
+  .pb{padding:12px 14px 14px}
+  .ph .seg{margin-left:auto}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tile{padding:9px 10px}
+  .tile .tn{font-size:15px;margin-top:6px}
+  .todayl{font-size:13px;padding:9px 10px}
+  table.upc{table-layout:auto!important;min-width:640px}
+  table.upc td{overflow:visible!important}
+  .tablewrap{-webkit-overflow-scrolling:touch}
+  .er{grid-template-columns:96px 1fr 28px;gap:8px}
+  .er .en{font-size:12.5px}
+  .cov{gap:2px}
+  .cc .wl{font-size:9px}
+  .cc:nth-child(even) .wl{visibility:hidden}
+  .absch{gap:4px;height:150px}
+  .ac .ab{height:110px}
+  .lgd{gap:8px;font-size:12px}
+  .planbar{gap:8px}
+  .navgrp{width:100%}
+  .navgrp .btn{flex:1;justify-content:center;padding:7px 6px;font-size:13px}
+  .period{margin-left:0}
+  .planbar .seg{overflow-x:auto;max-width:100%}
+  .planbar .seg button{white-space:nowrap}
+  .subbar .hint{display:none}
+  .mwrap{max-height:calc(100vh - 260px)}
+  table.mx{min-width:0}
+  table.mx .nm{min-width:92px;max-width:100px;width:92px;padding:5px 8px 5px 10px;font-size:12px}
+  table.mx td.d,table.mx th.d{min-width:38px;padding-left:1px;padding-right:1px}
+  table.mx thead tr:nth-child(2) th{font-size:10.5px}
+  table.mx tr.grp td{padding:10px 10px 3px}
+  .toolbar input[type=search]{min-width:0;width:100%}
+  .toolbar select{max-width:100%}
+  .cols,.dash,.dash2{grid-template-columns:1fr}
+  .popbody{min-width:240px;max-width:calc(100vw - 28px)}
+  dialog{max-width:100vw;margin:auto 0 0;border-radius:14px 14px 0 0;max-height:92vh}
+  .db{max-height:68vh}
+  .cand .why{max-width:55%}
+  #toasts{left:12px;right:12px;bottom:12px}
+  .toast{max-width:none}
+  .settings{column-count:1}
+  .statusline{gap:4px 14px}
+}
 }
 
 /* ---------- Print ---------- */
@@ -1985,7 +2052,7 @@ async function loadFile(file, handle) {
   S.handle = handle || null; S.fileName = file.name; S.fileLastMod = file.lastModified; S.perm = handle ? 'granted' : 'none'; S.saveError = '';
   S.dirty = r.added.length > 0 && !!handle;
   S.lastSavedAt = D.meta.lastSaved || '';
-  S.plan.view = D.settings.defaultView || '4w';
+  S.plan.view = (window.matchMedia && matchMedia('(max-width: 700px)').matches) ? '1w' : (D.settings.defaultView || '4w');
   if (handle) await IDB.set('handle', handle); else await IDB.del('handle');
   persist(); render();
   if (r.issues.length || r.added.length) showLoadReport(r);
@@ -2165,7 +2232,7 @@ function renderBanner(noFileButtons) {
   if (!window.XLSX) ban = '<div class="banner err"><div><b>Excel-biblioteket kunne ikke indlæses</b><p>Åbning og lagring af Excel-filer virker ikke lige nu. Data i browseren er bevaret. Kontrollér internetforbindelsen og genindlæs siden.</p></div></div>';
   else if (S.saveError) ban = '<div class="banner err"><div><b>Fejl ved lagring</b><p>' + esc(S.saveError) + '</p></div><div class="bact"><button class="btn sm" data-act="save">Prøv igen</button><button class="btn sm ghost" data-act="clearErr" title="Luk">✕</button></div></div>';
   else if (S.storage === 'dropbox' && !DBX.token) ban = '<div class="banner"><div><b>Du er ikke logget ind i Dropbox</b><p>Ændringer gemmes kun i denne browser, indtil du logger ind.</p></div><div class="bact">' + noFileButtons + '</div></div>';
-  else if (S.storage !== 'dropbox' && !S.handle && !S.fileName && !S.bannerClosed) ban = '<div class="banner"><div><b>Ingen Excel-fil tilknyttet</b><p>Data gemmes foreløbig kun i denne browser.</p></div><div class="bact">' + noFileButtons + '<button class="btn sm ghost" data-act="closeBanner" title="Luk">✕</button></div></div>';
+  else if (!RO && S.storage !== 'dropbox' && !S.handle && !S.fileName && !S.bannerClosed) ban = '<div class="banner"><div><b>Ingen Excel-fil tilknyttet</b><p>Data gemmes foreløbig kun i denne browser.</p></div><div class="bact">' + noFileButtons + '<button class="btn sm ghost" data-act="closeBanner" title="Luk">✕</button></div></div>';
   $('#banner').innerHTML = ban;
 }
 /* Popover-menuer (details/summary) */
@@ -3837,6 +3904,7 @@ Object.assign(ACT, {
   }
   S.fileName = meta.fileName || ''; S.fileLastMod = meta.fileLastMod || null; S.dirty = !!meta.dirty && !!raw; S.lastSavedAt = meta.lastSavedAt || '';
   S.plan.view = D.settings.defaultView || '4w';
+  if (window.matchMedia && matchMedia('(max-width: 700px)').matches) S.plan.view = '1w';   // mobil: én uge ad gangen
   S.stats.period = D.settings.statsPeriod || 'year';
   S.stats.n = S.stats.period === 'month' ? C.ymd(C.todayDn()).m : S.stats.period === 'quarter' ? Math.ceil(C.ymd(C.todayDn()).m / 3) : S.stats.period === 'half' ? (C.ymd(C.todayDn()).m <= 6 ? 1 : 2) : 1;
   const q = new URLSearchParams(location.search);
