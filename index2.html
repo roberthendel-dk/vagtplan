@@ -312,7 +312,7 @@ table.upc th{white-space:nowrap}
 @media(max-width:1150px){.dash,.dash2{grid-template-columns:1fr}}
 .hmuted{font-weight:500;color:var(--muted);font-size:13px;margin-left:6px}
 .kpi[data-tip]{cursor:help}
-.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
 .tile{border:1px solid var(--line);border-radius:10px;padding:11px 12px 10px;cursor:pointer;background:#fff;border-top:3px solid var(--tc);transition:box-shadow .12s;min-width:0}
 .tile:hover{box-shadow:var(--shadow)}
 .tile.k-NV{--tc:var(--c-nv)}.tile.k-MN{--tc:var(--c-mn)}.tile.k-WV{--tc:var(--c-wv)}.tile.k-SN{--tc:var(--c-sn)}
@@ -325,7 +325,7 @@ table.upc th{white-space:nowrap}
 .tile.miss .tn,.tile.off .tn{color:var(--faint);font-weight:500}
 .tile.off{background:var(--soft)}
 .tile.now{box-shadow:0 0 0 2px var(--ink)}
-@media(max-width:1350px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 .cnt-b{background:var(--red);color:#fff;border-radius:999px;padding:0 8px;font-size:12px;font-weight:700}
 .attl{display:flex;flex-direction:column;gap:2px;padding-top:8px}
 .ai{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:13px}
@@ -412,8 +412,22 @@ function VPCORE() {
   const TYPE_DAYS = { NV: 5, MN: 2, WV: 2, SN: 1 };
   const TYPE_DAYTEXT = { NV: 'mandag–fredag', MN: 'torsdag + fredag', WV: 'lørdag + søndag', SN: 'søndag' };
   // Vagtblokke pr. uge: to almindelige nyhedsvagter (NV1, NV2), morgennyhedsvagt, weekendvagt, søndagsnyhedsvagt
-  const KINDS = [['NV', 1], ['NV', 2], ['MN', 0], ['WV', 0], ['SN', 0]];
-  const TYPE_SHARE = { NV: 0.4, MN: 0.2, WV: 0.2, SN: 0.2 };
+  // Antallet af almindelige nyhedsvagter pr. uge kan justeres under Indstillinger (0–5). KINDS opdateres på stedet.
+  const NV_MAX = 5;
+  const KINDS = [];
+  const TYPE_SHARE = {};
+  function setNvCount(n) {
+    n = Math.max(0, Math.min(NV_MAX, parseInt(n, 10)));
+    if (isNaN(n)) n = 2;
+    KINDS.splice(0, KINDS.length);
+    for (let i = 1; i <= n; i++) KINDS.push(['NV', i]);
+    KINDS.push(['MN', 0], ['WV', 0], ['SN', 0]);
+    const tot = KINDS.length;
+    TYPE_SHARE.NV = n / tot; TYPE_SHARE.MN = TYPE_SHARE.WV = TYPE_SHARE.SN = 1 / tot;
+    return n;
+  }
+  setNvCount(2);
+  const nvCount = () => KINDS.filter(k => k[0] === 'NV').length;
   const DAYCODES = ['MAN', 'TIR', 'ONS', 'TOR', 'FRE', 'LØR', 'SØN'];
   const WD_SHORT = ['MA', 'TI', 'ON', 'TO', 'FR', 'LØ', 'SØ'];
   const WD_NAMES = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'];
@@ -550,7 +564,7 @@ function VPCORE() {
   function kindId(t, slot) { return t + (t === 'NV' ? (slot || 1) : ''); }
   function blockId(y, w, t, slot) { return y + '-W' + p2(w) + '-' + kindId(t, slot); }
   function parseBlockId(id) {
-    const m = /^(\d{4})-W(\d{2})-(NV[12]|MN|WV|SN)$/.exec(id || '');
+    const m = /^(\d{4})-W(\d{2})-(NV[1-9]|MN|WV|SN)$/.exec(id || '');
     if (!m) return null;
     const k = m[3];
     return { year: +m[1], week: +m[2], type: k.slice(0, 2), slot: k.startsWith('NV') ? +k[2] : 0, kind: k };
@@ -577,6 +591,7 @@ function VPCORE() {
   function defaultSettings() {
     return {
       defaultWeeks: 26,
+      nvCount: 2,
       defaultView: '4w',
       roleAllowed: { 'Redaktør': 'NV,MN,WV,SN', 'Journalist': 'NV,MN,WV,SN', 'Outputansvarlig': 'NV,MN,WV,SN', 'Praktikant': 'NV,MN,WV,SN' },
       inactiveBlocks: [],
@@ -924,6 +939,7 @@ function VPCORE() {
    */
   function plan(input, progress) {
     const t0 = Date.now();
+    setNvCount(input.settings && input.settings.nvCount != null ? input.settings.nvCount : 2);
     const data = { users: input.users, absences: input.absences, blocks: input.blocks, settings: input.settings, archive: [], log: [] };
     const ctx = makeCtx(data);
     const notes = [];
@@ -1047,7 +1063,7 @@ function VPCORE() {
     function score(A, u, s, rng, nextScarce) {
       let sc = rate(A, u, s.wi) * 25;
       const tc = A.types.get(u); const tot = tc.NV + tc.MN + tc.WV + tc.SN;
-      sc += Math.max(0, (tc[s.type] + 1) / (tot + 1) - TYPE_SHARE[s.type]) * 4;
+      sc += Math.max(0, (tc[s.type] + 1) / (tot + 1) - (TYPE_SHARE[s.type] || 0)) * 4;
       const gap = s.wi - (A.last.get(u) || -1e9);
       if (gap < idealGap) sc += (idealGap - gap) * 0.9;
       sc += (nextScarce.get(u) || 0);
@@ -1139,7 +1155,7 @@ function VPCORE() {
       const mean = sum / n;
       let v = 0; for (const r of rs) v += (r - mean) * (r - mean);
       let tp = 0;
-      for (const u of users) { const tc = A.types.get(u.id); const tot = tc.NV + tc.MN + tc.WV + tc.SN; if (tot >= 4) for (const t of TYPES) { const q = tc[t] / tot - TYPE_SHARE[t]; tp += q * q; } }
+      for (const u of users) { const tc = A.types.get(u.id); const tot = tc.NV + tc.MN + tc.WV + tc.SN; if (tot >= 4) for (const t of TYPES) { if (!TYPE_SHARE[t]) continue; const q = tc[t] / tot - TYPE_SHARE[t]; tp += q * q; } }
       return v / n * 100 + tp * 0.02;
     }
     function spacingPenalty(A) {
@@ -1383,7 +1399,7 @@ function VPCORE() {
     out.Vagtplanarkiv = rowsOut('Vagtplanarkiv', arows, ex.cols.Vagtplanarkiv);
     out['Ændringslog'] = rowsOut('Ændringslog', data.log.map(l => ({ LogID: l.id, Tidspunkt: S(l.time), Handling: l.action, VagtblokID: l.blockId, FraBrugerID: l.from, TilBrugerID: l.to, Begrundelse: l.reason, Detaljer: l.details, _x: l._x })), ex.cols['Ændringslog']);
     const st = data.settings;
-    const sk = [['StandardUger', st.defaultWeeks], ['StandardVisning', st.defaultView], ['InaktiveBlokke', (st.inactiveBlocks || []).join(',')], ['VisFarver', st.showColors ? 'Ja' : 'Nej'], ['StatistikPeriode', st.statsPeriod], ['AutomatiskArkivering', st.autoArchive ? 'Ja' : 'Nej'], ['LokalTilstand', st.localState ? 'Ja' : 'Nej'], ['Printformat', st.printFormat]];
+    const sk = [['StandardUger', st.defaultWeeks], ['AntalNyhedsvagter', st.nvCount == null ? 2 : st.nvCount], ['StandardVisning', st.defaultView], ['InaktiveBlokke', (st.inactiveBlocks || []).join(',')], ['VisFarver', st.showColors ? 'Ja' : 'Nej'], ['StatistikPeriode', st.statsPeriod], ['AutomatiskArkivering', st.autoArchive ? 'Ja' : 'Nej'], ['LokalTilstand', st.localState ? 'Ja' : 'Nej'], ['Printformat', st.printFormat]];
     for (const r of ROLES) sk.push(['TilladteVagttyper.' + r, (st.roleAllowed || {})[r] || '']);
     for (const k in (st._other || {})) sk.push([k, st._other[k]]);
     out.Indstillinger = [SHEETS.Indstillinger].concat(sk);
@@ -1507,7 +1523,8 @@ function VPCORE() {
     for (const o of parse('Indstillinger')) {
       const k = str(o['Nøgle']), v = o['Værdi'];
       if (!k) continue;
-      if (k === 'StandardUger') st.defaultWeeks = Math.max(1, Math.min(104, parseInt(v, 10) || 26));
+      if (k === 'AntalNyhedsvagter') st.nvCount = Math.max(0, Math.min(NV_MAX, parseInt(v, 10) || 0));
+      else if (k === 'StandardUger') st.defaultWeeks = Math.max(1, Math.min(104, parseInt(v, 10) || 26));
       else if (k === 'StandardVisning') st.defaultView = ['1w', '4w', 'month', '26w'].includes(str(v)) ? str(v) : '4w';
       else if (k === 'InaktiveBlokke') st.inactiveBlocks = str(v).split(/[,;\s]+/).map(x => legacyBlockId(x) || x).filter(x => parseBlockId(x));
       else if (k === 'VisFarver') st.showColors = !/nej/i.test(str(v));
@@ -1539,6 +1556,8 @@ function VPCORE() {
 
   /* ---------------- Selvtest ---------------- */
   function selfTest() {
+    const prevNv = nvCount();
+    setNvCount(2);
     const res = [];
     const T = (name, fn) => { try { const r = fn(); res.push({ name, ok: r === true || !!(r && r.ok), detail: r && typeof r === 'object' ? (r.detail || '') : '' }); } catch (e) { res.push({ name, ok: false, detail: 'Fejl: ' + e.message }); } };
     const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((what || '') + ' forventet ' + JSON.stringify(b) + ', fik ' + JSON.stringify(a)); };
@@ -1741,11 +1760,22 @@ function VPCORE() {
       const ms = Date.now() - t;
       return { ok: ms < 1200 && r.report.violations.length === 0, detail: ms + ' ms, ' + r.report.unstaffed + ' ubemandede, ' + r.report.runs + ' gennemløb' };
     });
+    T('Justerbart antal nyhedsvagter: 3 NV pr. uge planlægges, 1 NV pr. uge giver færre blokke', () => {
+      const d = mk(18); d.settings.nvCount = 3;
+      const r3 = plan({ users: d.users, absences: [], blocks: {}, settings: d.settings, startWi: wiOf(2026, 40), weeks: 8, keepManual: true, seed: 3, timeBudget: 200 });
+      const n3 = Object.keys(r3.blocks).filter(id => /-NV3$/.test(id)).length;
+      d.settings.nvCount = 1;
+      const r1 = plan({ users: d.users, absences: [], blocks: {}, settings: d.settings, startWi: wiOf(2026, 40), weeks: 8, keepManual: true, seed: 3, timeBudget: 200 });
+      const ok = n3 === 8 && Object.keys(r3.blocks).length === 48 && Object.keys(r1.blocks).length === 32 && !Object.keys(r1.blocks).some(id => /-NV2$/.test(id)) && r3.report.violations.length === 0;
+      setNvCount(2);
+      return { ok, detail: '3 NV: ' + Object.keys(r3.blocks).length + ' blokke (' + r3.report.unstaffed + ' ubemandede) · 1 NV: ' + Object.keys(r1.blocks).length + ' blokke' };
+    });
+    setNvCount(prevNv);
     return res;
   }
 
   return {
-    APP_VERSION, SCHEMA_VERSION, TYPES, TYPE_NAMES, TYPE_DAYS, TYPE_OFFSETS, TYPE_DAYTEXT, KINDS, kindId, kindOf, weekBlockIds, blockFromId, legacyBlockId, DAYCODES, WD_SHORT, WD_NAMES, MONTHS, ROLES, ABS_TYPES, ABS_CODES, SHEETS, DATE_COLS, STAMP_COLS,
+    setNvCount, nvCount, NV_MAX, APP_VERSION, SCHEMA_VERSION, TYPES, TYPE_NAMES, TYPE_DAYS, TYPE_OFFSETS, TYPE_DAYTEXT, KINDS, kindId, kindOf, weekBlockIds, blockFromId, legacyBlockId, DAYCODES, WD_SHORT, WD_NAMES, MONTHS, ROLES, ABS_TYPES, ABS_CODES, SHEETS, DATE_COLS, STAMP_COLS,
     dn, ymd, toISO, fromISO, fmt, fmtShort, fmtISO, fmtStamp, wd, monday, weekIdx, wiStart, isoWeek, weeksInYear, weekStart, wiOf, weekOfWi, todayDn, nowStamp, weekLabel,
     parseDateAny, parseStampAny, stampToSerial, parseWeekList, codes, uid, uniqueId, clone,
     blockId, parseBlockId, makeBlock, blockDays, blockWi, shiftId, blockLabel,
@@ -2141,6 +2171,7 @@ function renderNav() {
 const VIEWS = {};
 if (RO) MODULES.splice(0, MODULES.length, ...MODULES.filter(m => m[0] === 'overblik' || m[0] === 'vagtplan'));
 function render() {
+  C.setNvCount(D.settings.nvCount == null ? 2 : D.settings.nvCount);
   document.body.classList.toggle('nocolor', D.settings.showColors === false);
   renderNav(); renderStatus(); renderTop();
   const m = MODULES.find(x => x[0] === S.module);
@@ -2226,7 +2257,7 @@ VIEWS.overblik = function () {
   const cov = exT ? Math.round(stT / exT * 100) : 0;
   const kpiH = '<div class="kpis">' +
     kpi('Aktuel uge', cw.week, C.fmt(C.monday(td)) + ' – ' + C.fmt(C.monday(td) + 6)) +
-    kpi('Aktive medarbejdere', active.length, active.length < 10 ? '<span class="err-t">10 kræves for fuld bemanding</span>' : (D.users.length - active.length ? (D.users.length - active.length) + ' inaktive' : 'alle aktive')) +
+    kpi('Aktive medarbejdere', active.length, active.length < 2 * C.KINDS.length ? '<span class="err-t">' + (2 * C.KINDS.length) + ' kræves for fuld bemanding</span>' : (D.users.length - active.length ? (D.users.length - active.length) + ' inaktive' : 'alle aktive')) +
     kpi('Bemandingsgrad', cov + ' %', stT + ' af ' + exT + ' vagter de næste 26 uger', uns.length > 0, 'Andel af de nødvendige vagtblokke i de næste 26 uger, der har en medarbejder.') +
     kpi('Ubemandede', uns.length, miT ? miT + ' vagter ikke planlagt endnu' : 'kommende vagtblokke', uns.length > 0) +
     kpi('Regelbrud', viol.length, 'i kommende vagter', viol.length > 0) + '</div>';
@@ -2242,7 +2273,7 @@ VIEWS.overblik = function () {
     else if (!D.blocks[id]) { nm = 'Ikke planlagt'; cls = ' miss'; }
     else if (!b.userId) { nm = 'Ubemandet'; cls = ' uns'; }
     else nm = esc(uname(b.userId));
-    return '<div class="tile k-' + t + cls + (now ? ' now' : '') + '" data-act="editBlock" data-id="' + id + '"><div class="tt">' + typeChip(t) + '<span>' + ({ NV: 'Nyhedsvagt ' + sl, MN: 'Morgen', WV: 'Weekend', SN: 'Søndag' })[t] + '</span>' + (now ? '<em>I dag</em>' : '') + '</div><div class="tn">' + nm + '</div><div class="td">' + when + '</div></div>';
+    return '<div class="tile k-' + t + cls + (now ? ' now' : '') + '" data-act="editBlock" data-id="' + id + '"><div class="tt">' + typeChip(t) + '<span>' + ({ NV: 'Nyhed' + (C.nvCount() > 1 ? ' ' + sl : ''), MN: 'Morgen', WV: 'Weekend', SN: 'Søndag' })[t] + '</span>' + (now ? '<em>I dag</em>' : '') + '</div><div class="tn">' + nm + '</div><div class="td">' + when + '</div></div>';
   }).join('');
   let att = '';
   const attItems = viol.map(v => ({ b: D.blocks[v.blockId], tag: 'Regelbrud', msg: v.msg })).concat(uns.map(b => ({ b, tag: 'Ubemandet' })));
@@ -2250,23 +2281,23 @@ VIEWS.overblik = function () {
  const nowB = blocks.filter(b => b.userId && C.blockDays(b).includes(td)).sort((a, b) => C.TYPES.indexOf(a.type) - C.TYPES.indexOf(b.type));
   const todayH = '<div class="todayl"><b>På vagt i dag</b> <span class="muted">' + C.WD_NAMES[C.wd(td)] + ' ' + C.fmtShort(td) + '</span>' + (nowB.length ? nowB.map(b => '<span class="tp" data-act="editBlock" data-id="' + b.id + '">' + typeChip(b.type) + esc(uname(b.userId)) + '</span>').join('') : '<span class="muted">– ingen vagter i dag</span>') + '</div>';
   const weekP = 
-    '<div class="panel"><div class="ph"><h2>' + (off ? 'Næste uge' : 'Denne uge') + ' <span class="hmuted">uge ' + dw.week + ' · ' + C.fmtShort(C.wiStart(wi + off)) + '–' + C.fmtShort(C.wiStart(wi + off) + 6) + '</span></h2><span class="sp"></span><div class="seg"><button data-act="dashWeek" data-o="0" class="' + (off ? '' : 'on') + '">Denne uge</button><button data-act="dashWeek" data-o="1" class="' + (off ? 'on' : '') + '">Næste uge</button></div></div><div class="pb">' + todayH + '<div class="tiles">' + tiles + '</div></div></div>';
+    '<div class="panel"><div class="ph"><h2>' + (off ? 'Næste uge' : 'Denne uge') + ' <span class="hmuted">uge ' + dw.week + ' · ' + C.fmtShort(C.wiStart(wi + off)) + '–' + C.fmtShort(C.wiStart(wi + off) + 6) + '</span></h2><span class="sp"></span><div class="seg"><button data-act="dashWeek" data-o="0" class="' + (off ? '' : 'on') + '">Denne uge</button><button data-act="dashWeek" data-o="1" class="' + (off ? 'on' : '') + '">Næste uge</button></div></div><div class="pb">' + todayH + '<div class="tiles" style="--k:' + C.KINDS.length + '">' + tiles + '</div></div></div>';
   const attP = '<div class="panel"><div class="ph"><h2>Kræver opmærksomhed</h2><span class="sp"></span>' + (attItems.length ? '<span class="cnt-b">' + attItems.length + '</span>' : '') + '</div>' +
     (att ? '<div class="pb attl">' + att + (attItems.length > 7 ? '<button class="btn sm ghost" data-act="dashUnstaffed">Vis alle ' + attItems.length + ' i vagtplanen</button>' : '') + '</div>' : '<div class="empty ok-e">✓ Ingen ubemandede vagter eller regelbrud</div>') + '</div>';
 
 
   /* ---- Bemanding de næste 26 uger ---- */
-  const maxEx = Math.max(5, ...wk.map(w => w.ex));
+  const K = C.KINDS.length, maxEx = Math.max(K, ...wk.map(w => w.ex), 1);
   const covCols = wk.map(w => {
     const pct = n => (n / maxEx * 100) + '%';
-    const tip = 'Uge ' + w.week + ' · ' + w.year + '\n' + w.st + ' bemandet · ' + w.un + ' ubemandet' + (w.mi ? ' · ' + w.mi + ' ikke planlagt' : '') + (w.ex < 5 ? '\n' + (5 - w.ex) + ' markeret som ikke nødvendig' : '');
+    const tip = 'Uge ' + w.week + ' · ' + w.year + '\n' + w.st + ' bemandet · ' + w.un + ' ubemandet' + (w.mi ? ' · ' + w.mi + ' ikke planlagt' : '') + (w.ex < K ? '\n' + (K - w.ex) + ' markeret som ikke nødvendig' : '');
     return '<div class="cc' + (w.wi === wi ? ' cur' : '') + '" data-act="gotoWeek" data-wi="' + w.wi + '" data-tip="' + esc(tip) + '"><div class="stk">' +
       (w.st ? '<i class="s-st" style="height:' + pct(w.st) + '"></i>' : '') + (w.un ? '<i class="s-un" style="height:' + pct(w.un) + '"></i>' : '') + (w.mi ? '<i class="s-mi" style="height:' + pct(w.mi) + '"></i>' : '') +
       '</div><span class="wl">' + w.week + '</span></div>';
   }).join('');
   const lg = (cls, l) => '<span><i class="' + cls + '"></i>' + l + '</span>';
   const covP = '<div class="panel"><div class="ph"><h2>Bemanding de næste 26 uger</h2><span class="sp"></span><div class="lgd">' + lg('s-st', 'Bemandet') + lg('s-un', 'Ubemandet') + lg('s-mi', 'Ikke planlagt') + '</div></div>' +
-    '<div class="pb"><div class="covwrap"><div class="yax"><span>5</span><span>0</span></div><div class="cov">' + covCols + '</div></div><div class="small muted" style="margin-top:6px">Hver søjle er én uge med 5 vagtblokke. Klik for at åbne ugen.</div></div></div>';
+    '<div class="pb"><div class="covwrap"><div class="yax"><span>' + maxEx + '</span><span>0</span></div><div class="cov">' + covCols + '</div></div><div class="small muted" style="margin-top:6px">Hver søjle er én uge med ' + K + ' vagtblokke.'+' Klik for at åbne ugen.</div></div></div>';
 
   /* ---- Vagtdage pr. medarbejder + fravær ---- */
   const COLS = { NV: 'var(--c-nv)', WV: 'var(--c-wv)', MN: 'var(--c-mn)', SN: 'var(--c-sn)' };
@@ -2312,7 +2343,7 @@ VIEWS.overblik = function () {
     if (ar.length > 12000) break;
   }
 
-  const upP = '<div class="panel"><div class="ph"><h2>Vagter de kommende uger</h2><span class="sp"></span><button class="btn sm" data-act="nav" data-m="vagtplan">Åbn vagtplan</button></div><div class="tablewrap" style="margin-top:8px"><table class="t upc"><thead><tr><th>Uge</th><th>' + typeChip('NV') + ' 1</th><th>' + typeChip('NV') + ' 2</th><th>' + typeChip('MN') + '</th><th>' + typeChip('WV') + '</th><th>' + typeChip('SN') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  const upP = '<div class="panel"><div class="ph"><h2>Vagter de kommende uger</h2><span class="sp"></span><button class="btn sm" data-act="nav" data-m="vagtplan">Åbn vagtplan</button></div><div class="tablewrap" style="margin-top:8px"><table class="t upc"><thead><tr><th>Uge</th>' + C.KINDS.map(([t, sl]) => '<th>' + typeChip(t) + (t === 'NV' && C.nvCount() > 1 ? ' ' + sl : '') + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   const absP = '<div class="panel"><h2>Fravær de næste 30 dage</h2>' + (ar ? '<div class="tablewrap" style="max-height:290px"><table class="t"><tbody>' + ar + '</tbody></table></div>' : '<div class="empty">Intet registreret fravær.</div>') + '</div>';
 
   const statusP = '<div class="statusline"><span>Fil: <b>' + (S.fileName ? esc(S.fileName) : 'ingen') + '</b></span><span>Senest gemt: <b>' + (S.lastSavedAt ? esc(C.fmtStamp(S.lastSavedAt)) : '–') + '</b></span><span>Ugemte ændringer: <b class="' + (S.dirty ? 'err-t' : '') + '">' + (S.dirty ? 'ja' : 'nej') + '</b></span><span>Senest genereret: <b>' + (D.meta.lastGenerated ? esc(C.fmtStamp(D.meta.lastGenerated)) : '–') + '</b>' + (S.lastReport ? ' <a href="#" data-act="showReport">rapport</a>' : '') + '</span><span>Arkiverede versioner: <b>' + D.archive.length + '</b></span></div>';
@@ -2595,7 +2626,8 @@ function readGen(dlg) {
   if (ex.length) html += '<br>' + ex.length + ' eksisterende vagtblokke i perioden erstattes' + (keep && man ? ' (' + man + ' manuelt ændrede bevares)' : '') + '. Den nuværende version arkiveres automatisk først.';
   html += '<br>Vagter uden for perioden røres ikke, men reglerne kontrolleres mod ugen før og efter.';
   const act = D.users.filter(u => u.status === 'Aktiv').length;
-  if (act < 10) html += '<br><span class="err-t">Der er ' + act + ' aktive medarbejdere. Fuld bemanding kræver mindst 10 (5 vagtblokke pr. uge og en vagtfri uge imellem).</span>';
+  const K = C.KINDS.length;
+  if (act < 2 * K) html += '<br><span class="err-t">Der er ' + act + ' aktive medarbejdere. Fuld bemanding kræver mindst ' + (2 * K) + ' (' + K + ' vagtblokke pr. uge og en vagtfri uge imellem).</span>';
   return { ok: true, startWi, weeks: n, keep, html };
 }
 function startGeneration(v, seed) {
@@ -3290,6 +3322,7 @@ VIEWS.indstillinger = function () {
       '<p class="small" style="margin-bottom:0"><a href="#" data-act="dbxLogin">Skift til Dropbox</a> – så hele redaktionen arbejder i samme fil.</p></div></div>';
   }
   h += '<div class="panel"><h2>Planlægning og visning</h2><div class="pb"><div class="grid2">' +
+    '<label class="f" style="grid-column:1/-1">Almindelige nyhedsvagter pr. uge (mandag–fredag)<div class="row c nowrap"><input type="number" id="nvCountIn" min="0" max="' + C.NV_MAX + '" value="' + (st.nvCount == null ? 2 : st.nvCount) + '" style="width:80px"><button class="btn" data-act="setNvCount">Gem antal</button><span class="small muted" style="font-weight:400">Pr. uge: ' + C.KINDS.length + ' vagtblokke i alt · fuld bemanding kræver mindst ' + (2 * C.KINDS.length) + ' medarbejdere</span></div></label>' +
     '<label class="f">Standardlængde for vagtplaner (uger)<input type="number" min="1" max="104" data-set="defaultWeeks" value="' + st.defaultWeeks + '"></label>' +
     '<label class="f">Standardvisning<select data-set="defaultView">' + [['1w', '1 uge'], ['4w', '4 uger'], ['month', 'Måned'], ['26w', '26 uger']].map(([k, l]) => opt(k, l, st.defaultView)).join('') + '</select></label>' +
     '<label class="f">Standardperiode for statistik<select data-set="statsPeriod">' + [['month', 'Måned'], ['quarter', 'Kvartal'], ['half', 'Halvår'], ['year', 'År']].map(([k, l]) => opt(k, l, st.statsPeriod)).join('') + '</select></label>' +
@@ -3369,6 +3402,21 @@ Object.assign(ACT, {
     const s = new Set(D.settings.inactiveBlocks);
     for (const id of ids) { s.add(id); if (D.blocks[id]) { C.addLog(D, 'Manuel', id, D.blocks[id].userId, '', 'Markeret som ikke nødvendig', 'Vagtblok fjernet'); delete D.blocks[id]; } }
     D.settings.inactiveBlocks = [...s].sort(); touch(ids.length + ' vagtblokke markeret som ikke nødvendige.');
+  },
+  setNvCount: async () => {
+    const n = parseInt($('#nvCountIn').value, 10), cur = D.settings.nvCount == null ? 2 : D.settings.nvCount;
+    if (!(n >= 0 && n <= C.NV_MAX)) { toast('Antallet skal være mellem 0 og ' + C.NV_MAX + '.', true); return; }
+    if (n === cur) return;
+    const td = C.todayDn();
+    const extra = Object.values(D.blocks).filter(b => b.type === 'NV' && b.slot > n && C.blockDays(b)[0] >= C.monday(td)).sort((a, b) => a.id.localeCompare(b.id));
+    let body = '<p style="margin-top:0">Fremover planlægges <b>' + n + '</b> almindelige nyhedsvagt' + (n === 1 ? '' : 'er') + ' pr. uge (i dag ' + cur + '). Det giver ' + (n + 3) + ' vagtblokke pr. uge, og fuld bemanding kræver mindst ' + (2 * (n + 3)) + ' aktive medarbejdere.</p>';
+    if (n > cur) body += '<p>De nye nyhedsvagter står som <b>ikke planlagt</b>, indtil du genererer vagtplanen igen eller bemander dem manuelt.</p>';
+    if (extra.length) body += '<div class="msg">' + extra.length + ' kommende vagt' + (extra.length === 1 ? '' : 'er') + ' for nyhedsvagt ' + [...new Set(extra.map(b => b.slot))].join(' og ') + ' fjernes. Den nuværende plan arkiveres automatisk først. Tidligere uger bevares.</div>';
+    if (!await confirmDlg('Antal nyhedsvagter', body, 'Gem ' + n)) return;
+    if (extra.length) C.resetBlocks(D, extra, 'Antal nyhedsvagter ændret fra ' + cur + ' til ' + n);
+    D.settings.nvCount = n;
+    C.addLog(D, 'Indstilling', '', '', '', '', 'Antal almindelige nyhedsvagter pr. uge ændret fra ' + cur + ' til ' + n);
+    touch('Antal nyhedsvagter er nu ' + n + ' pr. uge.');
   },
   ibDel: el => { D.settings.inactiveBlocks = D.settings.inactiveBlocks.filter(x => x !== el.dataset.id); touch(); }
 });
