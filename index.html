@@ -303,6 +303,7 @@ ul.plain li{margin:2px 0}
 table.upc td{white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
 table.upc tr.cur td{background:var(--soft);font-weight:600}
 table.upc th{white-space:nowrap}
+.akrow{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.akrow .akv{flex:1}
 
 </style>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -3122,8 +3123,7 @@ VIEWS.indstillinger = function () {
       '<p class="small muted">Alle på redaktionen kan arbejde i samme fil. Appen henter kollegernes ændringer hvert minut og når fanen får fokus. Gemmer to på samme tid, flettes ændringerne sammen række for række.</p>' +
       '<div class="row c">' + (DBX.token ? '<button class="btn" data-act="dbxPick">Vælg eller opret fil</button><button class="btn" data-act="save">Gem nu</button><button class="btn" data-act="dbxReload">Hent nyeste</button>' : '<button class="btn pri" data-act="dbxLogin">Log ind med Dropbox</button>') +
       '<button class="btn" data-act="backup">Download sikkerhedskopi</button>' + (DBX.token ? '<button class="btn ghost" data-act="dbxLogout">Log ud af Dropbox</button>' : '') + '<button class="btn ghost" data-act="toLocal">Brug lokal Excel-fil i stedet</button></div>' +
-      '<details style="margin-top:12px"><summary class="small">Dropbox-app (avanceret)</summary><div class="row" style="margin-top:8px"><label class="f" style="flex:1">App key<input type="text" id="appKeyIn" value="' + esc(appKey()) + '"></label><button class="btn" data-act="saveAppKey">Gem</button></div>' +
-      '<p class="small muted">Under "Redirect URIs" i Dropbox App Console skal denne adresse stå:<br><code>' + esc(REDIRECT_URI) + '</code><br>Appen skal have tilladelserne files.content.read og files.content.write.</p></details>' +
+      '<div class="akrow"><span class="small muted">App key</span><span class="akv">' + (appKey() ? '<span class="tag ok">Gemt</span> <span class="muted">••••••••••</span>' : '<span class="tag err">Mangler</span>') + '</span><button class="btn sm" data-act="changeAppKey">' + (appKey() ? 'Skift App key' : 'Indtast App key') + '</button></div>' +
       '</div></div>';
   } else {
     h += '<div class="panel"><h2>Lagring – lokal Excel-fil</h2><div class="pb"><p style="margin-top:0">Tilknyttet fil: <b>' + (S.fileName ? esc(S.fileName) : 'ingen') + '</b>' + (S.handle ? (S.perm === 'granted' ? ' <span class="tag ok">adgang givet</span>' : ' <span class="tag err">kræver godkendelse</span>') : '') + '</p>' +
@@ -3221,7 +3221,6 @@ Object.assign(ACT, {
    OAuth med PKCE (ingen server), filvælger i Dropbox, automatisk gem,
    rev-baseret konfliktkontrol med 3-vejs fletning og løbende hentning af kollegers ændringer.
    ===================================================================== */
-const DROPBOX_APP_KEY = 'iqiy8fuwco3ga6e';   // Dropbox App key (ikke hemmelig) – kan overskrives under Indstillinger
 const LSK = { key: 'vp_dbx_appkey', tok: 'vp_dbx_token', path: 'vp_dbx_path', auto: 'vp_dbx_autosave', storage: 'vp_storage' };
 const LSget = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const LSset = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { } };
@@ -3229,7 +3228,7 @@ const REDIRECT_URI = location.origin + location.pathname.replace(/index\.html$/i
 const DBX = { token: JSON.parse(LSget(LSK.tok) || 'null'), path: LSget(LSK.path) || '', rev: '', account: '', saving: false, again: false, lastSaved: '', base: null, timer: null };
 S.storage = LSget(LSK.storage) || '';           // 'dropbox' | 'local' | ''
 S.autoSave = LSget(LSK.auto) !== 'false';
-const appKey = () => LSget(LSK.key) || DROPBOX_APP_KEY;
+const appKey = () => LSget(LSK.key) || '';   // indtastes i appen – vises aldrig igen
 const baseName = p => String(p || '').split('/').pop();
 const dirOf = p => String(p || '').split('/').slice(0, -1).join('/');
 const hdrJson = v => JSON.stringify(v).replace(/[\u007f-￿]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
@@ -3240,7 +3239,28 @@ class AuthError extends Error { constructor() { super('Du er ikke logget ind i D
 function setStorage(v) { S.storage = v || ''; LSset(LSK.storage, v || null); }
 
 /* ---------------- OAuth (PKCE) ---------------- */
+/** Dialog til at indtaste/skifte App key. Den gemte nøgle vises aldrig. */
+function appKeyDialog(then) {
+  const has = !!appKey();
+  modal({
+    title: has ? 'Skift Dropbox App key' : 'Dropbox App key', body:
+      '<p style="margin-top:0">' + (has ? 'Der er gemt en App key i denne browser. Den vises ikke. Indtast en ny for at erstatte den – du bliver så logget ud af Dropbox og skal logge ind igen.' : 'Indtast App key fra Vagtplan-appen i Dropbox App Console. Den gemmes i denne browser og vises ikke igen.') + '</p>' +
+      '<label class="f">' + (has ? 'Ny App key' : 'App key') + '<input type="password" id="akIn" autocomplete="off" spellcheck="false" placeholder="' + (has ? '••••••••••••••' : '') + '"></label>' +
+      '<p class="small muted">Redirect URI, der skal stå i Dropbox-appen:<br><code>' + esc(REDIRECT_URI) + '</code></p>',
+    buttons: [{ label: 'Annullér' }].concat(has ? [{ label: 'Fjern App key', cls: 'dan', onClick: () => { LSset(LSK.key, null); saveToken(null); DBX.account = ''; render(); toast('App key er fjernet fra denne browser.'); } }] : []).concat([{
+      label: 'Gem', cls: 'pri', onClick: dlg => {
+        const v = $('#akIn', dlg).value.trim();
+        if (!/^[a-z0-9]{8,32}$/i.test(v)) { toast('Det ligner ikke en App key (kun bogstaver og tal).', true); return false; }
+        if (has && v !== appKey()) { saveToken(null); DBX.account = ''; }
+        LSset(LSK.key, v); render(); toast('App key er gemt.');
+        if (then) setTimeout(then, 50);
+      }
+    }]),
+    onOpen: dlg => $('#akIn', dlg).focus()
+  });
+}
 async function dbxLogin() {
+  if (!appKey()) return appKeyDialog(dbxLogin);
   if (location.protocol === 'file:') {
     modal({ title: 'Dropbox kræver en webadresse', body: '<p>Dropbox-login virker ikke, når appen er åbnet direkte fra en fil på computeren. Åbn appen fra dens webadresse, fx GitHub Pages:</p><p><code>https://roberthendel-dk.github.io/vagtplan/</code></p><p class="muted small">Du kan stadig arbejde med en lokal Excel-fil herfra.</p>' });
     return;
@@ -3537,7 +3557,7 @@ Object.assign(ACT, {
   dbxLogout: dbxLogout,
   toLocal: switchToLocal,
   toggleAuto: el => { S.autoSave = el.checked; LSset(LSK.auto, String(S.autoSave)); if (S.autoSave && S.dirty) saveDropbox({ silent: true }); renderStatus(); },
-  saveAppKey: () => { const v = ($('#appKeyIn') || {}).value; LSset(LSK.key, (v || '').trim() && v.trim() !== DROPBOX_APP_KEY ? v.trim() : null); toast('App key gemt.'); render(); }
+  changeAppKey: () => appKeyDialog()
 });
 
 /* =====================================================================
