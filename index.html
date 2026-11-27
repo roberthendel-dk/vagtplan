@@ -13,6 +13,7 @@
   --blue:#2b59c3;--blue-soft:#eef3fc;--violet:#6941c6;--violet-soft:#f4f0fc;
   --shadow:0 1px 2px rgba(20,18,15,.04),0 3px 12px rgba(20,18,15,.035);--r:12px;
   /* vagttyper */
+  --c-nv:#1f8a5b;--c-wv:#2f63d0;--c-mn:#e0558c;--c-sn:#9a7ae0;--c-st:#3b3833;
   --nv-bg:#e4f3ea;--nv-fg:#136a43;--nv-bd:#bfe0cc;
   --mn-bg:#fcebf1;--mn-fg:#a3245a;--mn-bd:#f2c4d5;
   --wv-bg:#e8effc;--wv-fg:#2b59c3;--wv-bd:#c6d5f3;
@@ -300,10 +301,78 @@ ul.plain li{margin:2px 0}
   .chip,.t-NV,.t-MN,.t-WV,.t-SN,[class*="a-"]{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 
-table.upc td{white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+table.upc{table-layout:fixed}table.upc th:first-child,table.upc td:first-child{width:175px}table.upc td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table.upc tr.cur td{background:var(--soft);font-weight:600}
 table.upc th{white-space:nowrap}
 .akrow{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.akrow .akv{flex:1}
+
+/* ---------- Dashboard ---------- */
+.dash{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:16px;align-items:start}
+.dash2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:16px;align-items:start}
+@media(max-width:1150px){.dash,.dash2{grid-template-columns:1fr}}
+.hmuted{font-weight:500;color:var(--muted);font-size:13px;margin-left:6px}
+.kpi[data-tip]{cursor:help}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:11px 12px 10px;cursor:pointer;background:#fff;border-top:3px solid var(--tc);transition:box-shadow .12s;min-width:0}
+.tile:hover{box-shadow:var(--shadow)}
+.tile.k-NV{--tc:var(--c-nv)}.tile.k-MN{--tc:var(--c-mn)}.tile.k-WV{--tc:var(--c-wv)}.tile.k-SN{--tc:var(--c-sn)}
+.tile .tt{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden}
+.tile .tt span:not(.chip){overflow:hidden;text-overflow:ellipsis}
+.tile .tt em{margin-left:auto;font-style:normal;background:var(--ink);color:#fff;border-radius:999px;padding:0 7px;font-size:10.5px}
+.tile .tn{font-size:16px;font-weight:650;letter-spacing:-.01em;margin:9px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .td{font-size:12px;color:var(--muted)}
+.tile.uns{background:var(--red-soft);border-color:#efcdc8}.tile.uns .tn{color:var(--red)}
+.tile.miss .tn,.tile.off .tn{color:var(--faint);font-weight:500}
+.tile.off{background:var(--soft)}
+.tile.now{box-shadow:0 0 0 2px var(--ink)}
+@media(max-width:1350px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cnt-b{background:var(--red);color:#fff;border-radius:999px;padding:0 8px;font-size:12px;font-weight:700}
+.attl{display:flex;flex-direction:column;gap:2px;padding-top:8px}
+.ai{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:13px}
+.ai:hover{background:var(--soft)}
+.ai .tag{flex:none;min-width:82px;text-align:center}
+.ai .al{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ok-e{color:var(--green);font-weight:600}
+.lgd{display:flex;gap:14px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.lgd span{display:inline-flex;align-items:center;gap:6px}
+.lgd i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.lgd i.s-st{background:var(--c-st)}.lgd i.s-un{background:var(--red)}.lgd i.s-mi{background:#fff;border:1.5px dashed var(--faint)}
+.lgd i.avgk{width:0;height:12px;border-left:2px dashed var(--ink);border-radius:0}
+.covwrap{display:flex;gap:8px}
+.yax{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--faint);height:150px;padding:0 0 0;text-align:right;width:12px}
+.cov{flex:1;display:flex;gap:6px;align-items:flex-end;height:172px;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 30px);background-size:100% 150px;background-repeat:no-repeat;background-position:0 0}
+.cc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;cursor:pointer;height:100%}
+.cc .stk{height:150px;display:flex;flex-direction:column-reverse;gap:2px;border-radius:4px 4px 0 0;overflow:hidden}
+.cc .stk i{display:block;width:100%;flex:none}
+.cc .s-st{background:var(--c-st)}.cc .s-un{background:var(--red)}.cc .s-mi{background:repeating-linear-gradient(135deg,#fff 0 3px,var(--line2) 3px 4px);box-shadow:inset 0 0 0 1px var(--line2)}
+.cc:hover .stk{opacity:.85}
+.cc .wl{font-size:11px;color:var(--faint);text-align:center;margin-top:5px;font-variant-numeric:tabular-nums}
+.cc.cur .wl{color:var(--ink);font-weight:700}
+.emp{display:flex;flex-direction:column;gap:2px}
+.er{display:grid;grid-template-columns:150px 1fr 34px;gap:10px;align-items:center;padding:3px 0;cursor:pointer;border-radius:6px}
+.er:hover{background:var(--soft)}
+.er .en{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.er .et{position:relative;height:16px}
+.er .eb{display:flex;gap:2px;height:100%}
+.er .eb i{display:block;height:100%}
+.er .eb i:last-child{border-radius:0 4px 4px 0}
+.er .avg{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed var(--ink);opacity:.55}
+.er .ev{font-size:13px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.absch{display:flex;gap:8px;align-items:flex-end;height:180px}
+.ac{flex:1;display:flex;flex-direction:column;align-items:stretch;cursor:pointer;height:100%;justify-content:flex-end}
+.ac .av{font-size:12px;font-weight:650;text-align:center;height:16px;font-variant-numeric:tabular-nums}
+.ac .ab{height:140px;display:flex;align-items:flex-end;border-bottom:1px solid var(--line2)}
+.ac .ab i{display:block;width:100%;background:#c97a1f;border-radius:4px 4px 0 0;min-height:0}
+.ac:hover .ab i{opacity:.8}
+.ac .wl{font-size:11px;color:var(--faint);text-align:center;margin-top:5px}
+.statusline{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:12.5px;color:var(--muted);padding:4px 2px}
+.statusline b{color:var(--ink);font-weight:600}
+#tip{position:fixed;z-index:200;display:none;background:#191816;color:#fff;font-size:12.5px;line-height:1.45;padding:8px 10px;border-radius:8px;box-shadow:0 6px 20px rgba(20,18,15,.25);pointer-events:none;max-width:320px}
+
+.todayl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 12px;margin:0 0 12px;background:var(--soft);border:1px solid var(--line);border-radius:10px;font-size:13.5px}
+.todayl .tp{display:inline-flex;align-items:center;gap:6px;font-weight:600;cursor:pointer}
+.todayl .tp:hover{text-decoration:underline}
+.robadge{display:block;margin-top:8px;color:#f5b759;font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 
 </style>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -1693,6 +1762,7 @@ function VPCORE() {
    Vagtplanlægger – brugerflade (del 1: infrastruktur, filer, overblik, vagtplan)
    ===================================================================== */
 const C = VPCORE();
+const RO = !!window.VP_READONLY;   // index2.html: skrivebeskyttet visning
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1800,6 +1870,7 @@ const IDB = {
 };
 let persistTimer = null;
 function persist() {
+  if (RO) return;
   clearTimeout(persistTimer);
   persistTimer = setTimeout(async () => {
     const meta = { fileName: S.fileName, fileLastMod: S.fileLastMod, dirty: S.dirty, lastSavedAt: S.lastSavedAt };
@@ -1809,7 +1880,7 @@ function persist() {
   }, 250);
 }
 /** Kald efter enhver dataændring */
-function touch(msg) { S.dirty = true; S.saveError = ''; persist(); render(); if (msg) toast(msg); scheduleAutoSave(); }
+function touch(msg) { if (RO) { render(); return; } S.dirty = true; S.saveError = ''; persist(); render(); if (msg) toast(msg); scheduleAutoSave(); }
 
 /* ---------------- Excel ---------------- */
 function xlsxReady(silent) {
@@ -1854,6 +1925,7 @@ function download(buf, name) {
 const stampName = () => C.nowStamp().replace(/[: ]/g, '').replace(/^(\d{4})-(\d{2})-(\d{2})(\d{2})(\d{2})\d{2}$/, '$1-$2-$3_$4$5');
 
 async function loadFile(file, handle) {
+  if (RO) handle = null;
   let r;
   try { r = readWorkbook(await file.arrayBuffer()); }
   catch (e) { modal({ title: 'Filen kunne ikke læses', body: '<p>' + esc(file.name) + ' kunne ikke læses som en Excel-fil.</p><p class="muted small">' + esc(e.message) + '</p><p>Der er ikke ændret noget i dine data.</p>' }); return false; }
@@ -1923,6 +1995,7 @@ async function ensurePerm(h, ask) {
   } catch (e) { S.perm = 'prompt'; return false; }
 }
 async function saveFile() {
+  if (RO) return;
   if (S.storage === 'dropbox') return saveDropbox();
   if (!xlsxReady()) return;
   if (!S.handle) return saveAs();
@@ -1943,6 +2016,7 @@ async function saveFile() {
   return writeHandle(S.handle);
 }
 async function saveAs() {
+  if (RO) return;
   if (S.storage === 'dropbox') return ACT.dbxPick();
   if (!xlsxReady()) return;
   if (hasFS) {
@@ -1959,6 +2033,7 @@ async function saveAs() {
   toast('Filen er downloadet. Din browser kan ikke gemme direkte i eksisterende filer.');
 }
 async function newFile() {
+  if (RO) return;
   if (S.storage === 'dropbox') return ACT.dbxPick();
   if (!xlsxReady()) return;
   const has = D.users.length || Object.keys(D.blocks).length || D.absences.length;
@@ -2012,6 +2087,11 @@ function fileboxHTML(head, cls, txt, sub, buttons, links) {
 function savedWhen(s) { const m = /(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(s || ''); return m ? 'Gemt ' + (+m[3]) + '/' + (+m[2]) + ' kl. ' + m[4] + '.' + m[5] : ''; }
 function renderStatus() {
   if (S.storage === 'dropbox') return renderStatusDropbox();
+  if (RO) {
+    $('#filebox').innerHTML = fileboxHTML('Skrivebeskyttet', S.fileName ? 'ok' : 'warn', S.fileName ? 'Lokal fil indlæst' : 'Ingen fil åbnet', S.fileName ? '<b>' + esc(S.fileName) + '</b>' : 'Åbn vagtplanen for at se den.',
+      '<button class="' + (S.fileName ? '' : 'pri') + '" data-act="dbxLogin">Log ind med Dropbox</button><button data-act="toLocalOpen">' + (S.fileName ? 'Åbn anden fil' : 'Åbn lokal Excel-fil') + '</button>', '');
+    renderBanner(''); return;
+  }
   let h;
   if (!S.handle && !S.fileName) {
     h = fileboxHTML('Lagring', 'warn', 'Ingen fil tilknyttet', 'Data ligger kun i denne browser.',
@@ -2045,6 +2125,7 @@ document.addEventListener('toggle', e => { const d = e.target; if (d.matches && 
 document.addEventListener('click', e => { if (!e.target.closest('details.pop')) $$('details.pop[open]').forEach(x => { x.open = false; }); else if (e.target.closest('.popbody [data-act]') && !e.target.closest('[data-keep]')) { const d = e.target.closest('details.pop'); setTimeout(() => { d.open = false; }, 0); } }, true);
 function renderTop() {
   let h = '';
+  if (RO) { $('#topact').innerHTML = S.module === 'vagtplan' ? '<button class="btn" data-act="printDlg">Print</button>' : ''; return; }
   if (S.module === 'vagtplan') h = pop('more', 'Mere', '<button data-act="resetDlg">Nulstil vagter…</button><button data-act="archDlg">Arkivér version…</button><button data-act="printDlg">Print…</button>', 'right') + '<button class="btn pri" data-act="genDlg">Generér vagtplan</button>';
   if (S.module === 'medarbejdere') h = '<button class="btn pri" data-act="empNew">Ny medarbejder</button>';
   if (S.module === 'statistik') h = '<button class="btn" data-act="printMain">Print statistik</button>';
@@ -2057,6 +2138,7 @@ function renderNav() {
   $('#nav').innerHTML = MODULES.map(([k, l, ic]) => '<button data-act="nav" data-m="' + k + '" class="' + (S.module === k ? 'on' : '') + '"><svg viewBox="0 0 16 16">' + ic + '</svg>' + '<span class="label">' + l + '</span>' + (k === 'vagtplan' && uns ? '<span class="cnt alert" title="Ubemandede kommende vagter">' + uns + '</span>' : '') + '</button>').join('');
 }
 const VIEWS = {};
+if (RO) MODULES.splice(0, MODULES.length, ...MODULES.filter(m => m[0] === 'overblik' || m[0] === 'vagtplan'));
 function render() {
   document.body.classList.toggle('nocolor', D.settings.showColors === false);
   renderNav(); renderStatus(); renderTop();
@@ -2106,7 +2188,7 @@ Object.assign(ACT, {
   gotoWeek: el => { S.module = 'vagtplan'; S.plan.anchor = C.wiStart(+el.dataset.wi); if (S.plan.view === '26w' || S.plan.view === 'custom') S.plan.view = '4w'; render(); },
   gotoUser: el => { S.module = 'medarbejdere'; S.emp.q = uname(el.dataset.id); S.emp.inactive = true; render(); },
   gotoAbs: el => { S.module = 'fravaer'; S.abs.f = { user: el.dataset.id || '', type: '', from: '', to: '', q: '' }; render(); },
-  editBlock: el => openBlockDialog(el.dataset.id)
+  editBlock: el => RO ? showBlockInfo(el.dataset.id) : openBlockDialog(el.dataset.id)
 });
 
 /* =====================================================================
@@ -2119,72 +2201,136 @@ VIEWS.overblik = function () {
   const future = blocks.filter(b => C.blockDays(b).slice(-1)[0] >= td);
   const uns = future.filter(b => !b.userId).sort((a, b) => a.id.localeCompare(b.id));
   const viol = C.validate(C.makeCtx(D)).filter(v => D.blocks[v.blockId] && C.blockDays(D.blocks[v.blockId]).slice(-1)[0] >= td);
+  if (!D.users.length && !blocks.length && RO) {
+    return '<div class="panel"><div class="pb" style="padding:26px 22px"><h2 style="margin:0 0 6px;font-size:18px">Se vagtplanen</h2>' +
+      '<p class="muted" style="max-width:640px">Dette er en skrivebeskyttet visning af vagtplanen. Log ind med Dropbox og vælg vagtplanfilen, eller åbn en Excel-fil fra computeren. Intet kan ændres herfra.</p>' +
+      '<div class="row c" style="margin-top:14px"><button class="btn pri" data-act="dbxLogin">Log ind med Dropbox</button><button class="btn" data-act="toLocalOpen">Åbn lokal Excel-fil</button></div></div></div>';
+  }
   if (!D.users.length && !blocks.length) {
     return '<div class="panel"><div class="pb" style="padding:26px 22px"><h2 style="margin:0 0 6px;font-size:18px">Kom i gang</h2>' +
       '<p class="muted" style="max-width:640px">Vagtplanlægger bruger en Excel-fil som database – på Dropbox, så hele redaktionen arbejder i samme fil, eller lokalt på din computer. Der indlæses ingen eksempeldata.</p>' +
       '<div class="row c" style="margin-top:14px"><button class="btn pri" data-act="dbxLogin">Log ind med Dropbox</button><span class="muted">eller</span><button class="btn" data-act="toLocalOpen">Åbn lokal Excel-fil</button><button class="btn" data-act="toLocalNew">Opret ny lokal fil</button><button class="btn ghost" data-act="nav" data-m="medarbejdere">Opret medarbejdere</button></div>' +
       (hasFS ? '' : '<p class="small err-t" style="margin-top:14px">Din browser understøtter ikke direkte lagring i filer. Brug Chrome eller Edge for den fulde funktionalitet – ellers gemmes der via download.</p>') + '</div></div>';
   }
-  const kpi = (l, v, s, bad) => '<div class="kpi"><div class="l">' + l + '</div><div class="v' + (bad ? ' bad' : '') + '">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>';
-  let h = '<div class="kpis">' +
+  const kpi = (l, v, sub, bad, tip) => '<div class="kpi"' + (tip ? ' data-tip="' + esc(tip) + '"' : '') + '><div class="l">' + l + '</div><div class="v' + (bad ? ' bad' : '') + '">' + v + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>';
+  const inact = new Set(D.settings.inactiveBlocks || []);
+  const H = 26;
+  const wk = [];
+  for (let i = 0; i < H; i++) {
+    const o = C.weekOfWi(wi + i); let st = 0, un = 0, mi = 0, ex = 0;
+    for (const [t, sl] of C.KINDS) { const id = C.blockId(o.year, o.week, t, sl); if (inact.has(id)) continue; ex++; const b = D.blocks[id]; if (!b) mi++; else if (b.userId) st++; else un++; }
+    wk.push({ wi: wi + i, year: o.year, week: o.week, st, un, mi, ex });
+  }
+  const exT = wk.reduce((x, w) => x + w.ex, 0), stT = wk.reduce((x, w) => x + w.st, 0), miT = wk.reduce((x, w) => x + w.mi, 0);
+  const cov = exT ? Math.round(stT / exT * 100) : 0;
+  const kpiH = '<div class="kpis">' +
     kpi('Aktuel uge', cw.week, C.fmt(C.monday(td)) + ' – ' + C.fmt(C.monday(td) + 6)) +
-    kpi('Aktive medarbejdere', active.length, D.users.length - active.length ? (D.users.length - active.length) + ' inaktive' : '') +
-    kpi('Planlagte vagter', future.filter(b => b.userId).length, 'kommende vagtblokke') +
-    kpi('Ubemandede', uns.length, 'kommende vagtblokke', uns.length > 0) +
+    kpi('Aktive medarbejdere', active.length, active.length < 10 ? '<span class="err-t">10 kræves for fuld bemanding</span>' : (D.users.length - active.length ? (D.users.length - active.length) + ' inaktive' : 'alle aktive')) +
+    kpi('Bemandingsgrad', cov + ' %', stT + ' af ' + exT + ' vagter de næste 26 uger', uns.length > 0, 'Andel af de nødvendige vagtblokke i de næste 26 uger, der har en medarbejder.') +
+    kpi('Ubemandede', uns.length, miT ? miT + ' vagter ikke planlagt endnu' : 'kommende vagtblokke', uns.length > 0) +
     kpi('Regelbrud', viol.length, 'i kommende vagter', viol.length > 0) + '</div>';
 
-  // Kræver opmærksomhed
+  /* ---- Denne / næste uge ---- */
+  const off = S.dashWeek || 0, dw = C.weekOfWi(wi + off);
+  const tiles = C.KINDS.map(([t, sl]) => {
+    const id = C.blockId(dw.year, dw.week, t, sl), b = D.blocks[id] || C.blockFromId(id);
+    const days = C.blockDays(b), now = days.includes(td) && !!(D.blocks[id] && D.blocks[id].userId);
+    const when = days.length > 1 ? C.WD_NAMES[C.wd(days[0])].slice(0, 3) + ' ' + C.fmtShort(days[0]) + ' – ' + C.WD_NAMES[C.wd(days[days.length - 1])].slice(0, 3) + ' ' + C.fmtShort(days[days.length - 1]) : C.WD_NAMES[C.wd(days[0])] + ' ' + C.fmtShort(days[0]);
+    let nm, cls = '';
+    if (inact.has(id)) { nm = 'Ikke nødvendig'; cls = ' off'; }
+    else if (!D.blocks[id]) { nm = 'Ikke planlagt'; cls = ' miss'; }
+    else if (!b.userId) { nm = 'Ubemandet'; cls = ' uns'; }
+    else nm = esc(uname(b.userId));
+    return '<div class="tile k-' + t + cls + (now ? ' now' : '') + '" data-act="editBlock" data-id="' + id + '"><div class="tt">' + typeChip(t) + '<span>' + ({ NV: 'Nyhedsvagt ' + sl, MN: 'Morgen', WV: 'Weekend', SN: 'Søndag' })[t] + '</span>' + (now ? '<em>I dag</em>' : '') + '</div><div class="tn">' + nm + '</div><div class="td">' + when + '</div></div>';
+  }).join('');
   let att = '';
-  for (const v of viol.slice(0, 30)) { const b = D.blocks[v.blockId]; att += '<tr><td><span class="tag err">Regelbrud</span></td><td><a href="#" data-act="editBlock" data-id="' + b.id + '">' + esc(C.blockLabel(b)) + '</a><div class="small muted">' + esc(v.msg) + '</div></td><td><button class="btn sm" data-act="gotoWeek" data-wi="' + C.blockWi(b) + '">Vis uge</button></td></tr>'; }
-  for (const b of uns.slice(0, 40)) att += '<tr><td><span class="tag err">Ubemandet</span></td><td><a href="#" data-act="editBlock" data-id="' + b.id + '">' + esc(C.blockLabel(b)) + '</a></td><td><button class="btn sm" data-act="gotoWeek" data-wi="' + C.blockWi(b) + '">Vis uge</button></td></tr>';
-  h += '<div class="cols"><div>';
-  h += '<div class="panel"><h2>Kræver opmærksomhed</h2>' + (att ? '<div class="tablewrap" style="max-height:420px"><table class="t"><tbody>' + att + '</tbody></table></div>' : '<div class="empty">Ingen ubemandede vagter eller regelbrud i de kommende vagter.</div>') + '</div>';
+  const attItems = viol.map(v => ({ b: D.blocks[v.blockId], tag: 'Regelbrud', msg: v.msg })).concat(uns.map(b => ({ b, tag: 'Ubemandet' })));
+  for (const x of attItems.slice(0, 7)) att += '<div class="ai" data-act="editBlock" data-id="' + x.b.id + '"' + (x.msg ? ' data-tip="' + esc(x.msg.replace(/^Afvist: /, '')) + '"' : '') + '><span class="tag err">' + x.tag + '</span><span class="al">' + esc(C.blockLabel(x.b)) + '</span></div>';
+ const nowB = blocks.filter(b => b.userId && C.blockDays(b).includes(td)).sort((a, b) => C.TYPES.indexOf(a.type) - C.TYPES.indexOf(b.type));
+  const todayH = '<div class="todayl"><b>På vagt i dag</b> <span class="muted">' + C.WD_NAMES[C.wd(td)] + ' ' + C.fmtShort(td) + '</span>' + (nowB.length ? nowB.map(b => '<span class="tp" data-act="editBlock" data-id="' + b.id + '">' + typeChip(b.type) + esc(uname(b.userId)) + '</span>').join('') : '<span class="muted">– ingen vagter i dag</span>') + '</div>';
+  const weekP = 
+    '<div class="panel"><div class="ph"><h2>' + (off ? 'Næste uge' : 'Denne uge') + ' <span class="hmuted">uge ' + dw.week + ' · ' + C.fmtShort(C.wiStart(wi + off)) + '–' + C.fmtShort(C.wiStart(wi + off) + 6) + '</span></h2><span class="sp"></span><div class="seg"><button data-act="dashWeek" data-o="0" class="' + (off ? '' : 'on') + '">Denne uge</button><button data-act="dashWeek" data-o="1" class="' + (off ? 'on' : '') + '">Næste uge</button></div></div><div class="pb">' + todayH + '<div class="tiles">' + tiles + '</div></div></div>';
+  const attP = '<div class="panel"><div class="ph"><h2>Kræver opmærksomhed</h2><span class="sp"></span>' + (attItems.length ? '<span class="cnt-b">' + attItems.length + '</span>' : '') + '</div>' +
+    (att ? '<div class="pb attl">' + att + (attItems.length > 7 ? '<button class="btn sm ghost" data-act="dashUnstaffed">Vis alle ' + attItems.length + ' i vagtplanen</button>' : '') + '</div>' : '<div class="empty ok-e">✓ Ingen ubemandede vagter eller regelbrud</div>') + '</div>';
 
-  h += '</div><div>';
-  // På vagt nu
-  const nowBlocks = blocks.filter(b => C.blockDays(b).includes(td) && b.userId);
-  h += '<div class="panel"><h2>På vagt i dag</h2><div class="pb">' + (nowBlocks.length ? nowBlocks.map(b => typeChip(b.type) + ' <a href="#" data-act="gotoUser" data-id="' + esc(b.userId) + '">' + esc(uname(b.userId)) + '</a>').join('<br>') : '<span class="muted">Ingen vagter i dag (' + C.WD_NAMES[C.wd(td)] + ').</span>') + '</div></div>';
 
-  // Kommende fravær
-  const lim = td + 30;
-  const ab = D.absences.filter(a => { const [s, e] = C.absRange(a); return e >= td && s <= lim && a.type !== 'Vagtfritagelse'; })
-    .sort((a, b) => a.start.localeCompare(b.start));
-  const seenSeries = new Set();
-  let ar = '';
-  for (const a of ab) {
-    if (a.seriesId && a.repeat !== 'Ingen') { if (seenSeries.has(a.seriesId)) continue; seenSeries.add(a.seriesId); }
-    const ds = C.absDescribe(a);
-    ar += '<tr class="clickrow" data-act="gotoAbs" data-id="' + esc(a.userId) + '"><td>' + absChip(a.type) + '</td><td>' + esc(uname(a.userId)) + '</td><td>' + esc(ds.period) + (ds.detail ? '<div class="small muted">' + esc(ds.detail) + '</div>' : '') + '</td></tr>';
-    if (ar.length > 12000) break;
+  /* ---- Bemanding de næste 26 uger ---- */
+  const maxEx = Math.max(5, ...wk.map(w => w.ex));
+  const covCols = wk.map(w => {
+    const pct = n => (n / maxEx * 100) + '%';
+    const tip = 'Uge ' + w.week + ' · ' + w.year + '\n' + w.st + ' bemandet · ' + w.un + ' ubemandet' + (w.mi ? ' · ' + w.mi + ' ikke planlagt' : '') + (w.ex < 5 ? '\n' + (5 - w.ex) + ' markeret som ikke nødvendig' : '');
+    return '<div class="cc' + (w.wi === wi ? ' cur' : '') + '" data-act="gotoWeek" data-wi="' + w.wi + '" data-tip="' + esc(tip) + '"><div class="stk">' +
+      (w.st ? '<i class="s-st" style="height:' + pct(w.st) + '"></i>' : '') + (w.un ? '<i class="s-un" style="height:' + pct(w.un) + '"></i>' : '') + (w.mi ? '<i class="s-mi" style="height:' + pct(w.mi) + '"></i>' : '') +
+      '</div><span class="wl">' + w.week + '</span></div>';
+  }).join('');
+  const lg = (cls, l) => '<span><i class="' + cls + '"></i>' + l + '</span>';
+  const covP = '<div class="panel"><div class="ph"><h2>Bemanding de næste 26 uger</h2><span class="sp"></span><div class="lgd">' + lg('s-st', 'Bemandet') + lg('s-un', 'Ubemandet') + lg('s-mi', 'Ikke planlagt') + '</div></div>' +
+    '<div class="pb"><div class="covwrap"><div class="yax"><span>5</span><span>0</span></div><div class="cov">' + covCols + '</div></div><div class="small muted" style="margin-top:6px">Hver søjle er én uge med 5 vagtblokke. Klik for at åbne ugen.</div></div></div>';
+
+  /* ---- Vagtdage pr. medarbejder + fravær ---- */
+  const COLS = { NV: 'var(--c-nv)', WV: 'var(--c-wv)', MN: 'var(--c-mn)', SN: 'var(--c-sn)' };
+  const ORDER = ['NV', 'WV', 'MN', 'SN'];
+  const per = active.map(u => { const r = { u, NV: 0, MN: 0, WV: 0, SN: 0, d: 0, n: 0 }; for (const b of blocks) { if (b.userId !== u.id) continue; const bw = C.blockWi(b); if (bw < wi || bw >= wi + H) continue; r[b.type] += C.TYPE_DAYS[b.type]; r.d += C.TYPE_DAYS[b.type]; r.n++; } return r; }).sort((a, b) => b.d - a.d || a.u.name.localeCompare(b.u.name, 'da'));
+  const maxD = Math.max(1, ...per.map(r => r.d)), avg = per.length ? per.reduce((x, r) => x + r.d, 0) / per.length : 0;
+  const empRows = per.map(r => '<div class="er" data-act="gotoUser" data-id="' + esc(r.u.id) + '" data-tip="' + esc(r.u.name + ' · ' + r.u.role + '\n' + ORDER.filter(t => r[t]).map(t => C.TYPE_NAMES[t] + ': ' + r[t] + ' dage').join('\n') + (r.d ? '\nI alt ' + r.d + ' vagtdage (' + r.n + ' vagter)' : '\nIngen vagter planlagt') + '\nGennemsnit: ' + avg.toFixed(1).replace('.', ',')) + '">' +
+    '<span class="en">' + esc(r.u.name) + '</span><div class="et"><div class="eb">' + ORDER.filter(t => r[t]).map(t => '<i style="width:' + (r[t] / maxD * 100) + '%;background:' + COLS[t] + '"></i>').join('') + '</div><b class="avg" style="left:' + (avg / maxD * 100) + '%"></b></div><span class="ev">' + r.d + '</span></div>').join('');
+  const AW = 12, absW = [];
+  for (let i = 0; i < AW; i++) {
+    const ws = C.wiStart(wi + i), names = [];
+    for (const u of active) { const as = D.absences.filter(a => a.userId === u.id); let hit = null; for (let d = ws; d < ws + 7 && !hit; d++) for (const a of as) if (C.absAffects(a, d, null)) { hit = a.type; break; } if (hit) names.push(u.name + ' (' + hit.toLowerCase() + ')'); }
+    const o = C.weekOfWi(wi + i); absW.push({ week: o.week, year: o.year, n: names.length, names });
   }
-  h += '<div class="panel"><h2>Fravær de næste 30 dage</h2>' + (ar ? '<div class="tablewrap" style="max-height:300px"><table class="t"><tbody>' + ar + '</tbody></table></div>' : '<div class="empty">Intet registreret fravær.</div>') + '</div>';
+  const maxA = Math.max(1, ...absW.map(x => x.n));
+  const absCols = absW.map(x => '<div class="ac" data-act="nav" data-m="fravaer" data-tip="' + esc('Uge ' + x.week + ' · ' + x.year + '\n' + (x.n ? x.n + ' med fravær:\n' + x.names.join('\n') : 'Intet fravær')) + '"><span class="av">' + (x.n || '') + '</span><div class="ab"><i style="height:' + (x.n / maxA * 100) + '%"></i></div><span class="wl">' + x.week + '</span></div>').join('');
+  const chartsP = '<div class="dash2">' +
+    '<div class="panel"><div class="ph"><h2>Vagtdage pr. medarbejder <span class="hmuted">næste 26 uger</span></h2><span class="sp"></span><div class="lgd">' + ORDER.map(t => '<span><i style="background:' + COLS[t] + '"></i>' + t + '</span>').join('') + '<span><i class="avgk"></i>Gns. ' + avg.toFixed(1).replace('.', ',') + '</span></div></div>' +
+    '<div class="pb">' + (per.length ? '<div class="emp">' + empRows + '</div>' : '<div class="empty">Ingen aktive medarbejdere.</div>') + '</div></div>' +
+    '<div class="panel"><div class="ph"><h2>Fravær <span class="hmuted">antal medarbejdere pr. uge</span></h2></div><div class="pb"><div class="absch">' + absCols + '</div><div class="small muted" style="margin-top:8px">De næste 12 uger. Ferie, kurser, fridagsønsker m.m. – ikke vagtfritagelser.</div></div></div>' +
+    '</div>';
 
-  // Fil og lagring
-  h += '<div class="panel"><h2>Data og lagring</h2><div class="pb"><table class="t"><tbody>' +
-    '<tr><td class="muted">Excel-fil</td><td>' + (S.fileName ? esc(S.fileName) : '<span class="err-t">Ingen fil tilknyttet</span>') + '</td></tr>' +
-    '<tr><td class="muted">Seneste lagring</td><td>' + (S.lastSavedAt ? esc(C.fmtStamp(S.lastSavedAt)) : '–') + '</td></tr>' +
-    '<tr><td class="muted">Ugemte ændringer</td><td>' + (S.dirty ? '<span class="err-t">Ja</span> <button class="btn sm pri" data-act="save">Gem nu</button>' : 'Nej') + '</td></tr>' +
-    '<tr><td class="muted">Senest genereret plan</td><td>' + (D.meta.lastGenerated ? esc(C.fmtStamp(D.meta.lastGenerated)) + '<div class="small muted">' + esc((D.meta.lastGeneratedPeriod || '').split(' – ').map(C.fmtISO).join(' – ')) + '</div>' : '–') + (S.lastReport ? ' <button class="btn sm" data-act="showReport">Vis rapport</button>' : '') + '</td></tr>' +
-    '<tr><td class="muted">Arkiverede versioner</td><td>' + D.archive.length + '</td></tr>' +
-    '</tbody></table></div></div>';
-  h += '</div></div>';
-  // Kommende uger
+  /* ---- Kommende uger + fravær ---- */
   let rows = '';
   for (let i = 0; i < 6; i++) {
     const w = C.weekOfWi(wi + i);
     const cells = C.KINDS.map(([t, sl]) => {
       const id = C.blockId(w.year, w.week, t, sl), b = D.blocks[id];
-      if (D.settings.inactiveBlocks.includes(id)) return '<td class="muted small">ikke nødvendig</td>';
+      if (inact.has(id)) return '<td class="muted small">ikke nødvendig</td>';
       if (!b) return '<td class="muted small">–</td>';
       if (!b.userId) return '<td><a href="#" class="err-t" data-act="editBlock" data-id="' + id + '">Ubemandet</a></td>';
       return '<td><a href="#" data-act="editBlock" data-id="' + id + '">' + esc(uname(b.userId)) + '</a></td>';
     }).join('');
     rows += '<tr' + (i === 0 ? ' class="cur"' : '') + '><td class="wk"><a href="#" data-act="gotoWeek" data-wi="' + (wi + i) + '">Uge ' + w.week + '</a> <span class="small muted">' + C.fmtShort(C.wiStart(wi + i)) + '–' + C.fmtShort(C.wiStart(wi + i) + 6) + '</span></td>' + cells + '</tr>';
   }
-  h += '<div class="panel"><h2>Vagter de kommende uger <span class="sp"></span><button class="btn sm" data-act="nav" data-m="vagtplan">Åbn vagtplan</button></h2><table class="t upc"><thead><tr><th>Uge</th><th>' + typeChip('NV') + ' Nyhedsvagt 1</th><th>' + typeChip('NV') + ' Nyhedsvagt 2</th><th>' + typeChip('MN') + ' Morgen</th><th>' + typeChip('WV') + ' Weekend</th><th>' + typeChip('SN') + ' Søndag</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  const lim = td + 30;
+  const ab = D.absences.filter(a => { const [s, e] = C.absRange(a); return e >= td && s <= lim && a.type !== 'Vagtfritagelse'; }).sort((a, b) => a.start.localeCompare(b.start));
+  const seenSeries = new Set(); let ar = '';
+  for (const a of ab) {
+    if (a.seriesId && a.repeat !== 'Ingen') { if (seenSeries.has(a.seriesId)) continue; seenSeries.add(a.seriesId); }
+    const ds = C.absDescribe(a);
+    ar += '<tr class="clickrow" data-act="gotoAbs" data-id="' + esc(a.userId) + '"><td>' + absChip(a.type) + '</td><td>' + esc(uname(a.userId)) + '</td><td class="small">' + esc(ds.period) + '</td></tr>';
+    if (ar.length > 12000) break;
+  }
 
-  return h;
+  const upP = '<div class="panel"><div class="ph"><h2>Vagter de kommende uger</h2><span class="sp"></span><button class="btn sm" data-act="nav" data-m="vagtplan">Åbn vagtplan</button></div><div class="tablewrap" style="margin-top:8px"><table class="t upc"><thead><tr><th>Uge</th><th>' + typeChip('NV') + ' 1</th><th>' + typeChip('NV') + ' 2</th><th>' + typeChip('MN') + '</th><th>' + typeChip('WV') + '</th><th>' + typeChip('SN') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  const absP = '<div class="panel"><h2>Fravær de næste 30 dage</h2>' + (ar ? '<div class="tablewrap" style="max-height:290px"><table class="t"><tbody>' + ar + '</tbody></table></div>' : '<div class="empty">Intet registreret fravær.</div>') + '</div>';
+
+  const statusP = '<div class="statusline"><span>Fil: <b>' + (S.fileName ? esc(S.fileName) : 'ingen') + '</b></span><span>Senest gemt: <b>' + (S.lastSavedAt ? esc(C.fmtStamp(S.lastSavedAt)) : '–') + '</b></span><span>Ugemte ændringer: <b class="' + (S.dirty ? 'err-t' : '') + '">' + (S.dirty ? 'ja' : 'nej') + '</b></span><span>Senest genereret: <b>' + (D.meta.lastGenerated ? esc(C.fmtStamp(D.meta.lastGenerated)) : '–') + '</b>' + (S.lastReport ? ' <a href="#" data-act="showReport">rapport</a>' : '') + '</span><span>Arkiverede versioner: <b>' + D.archive.length + '</b></span></div>';
+  // Rækkefølge: det vigtigste først – dagens og ugens vagter, fravær og de kommende uger
+  return '<div class="dash">' + weekP + absP + '</div>' +
+    upP + kpiH +
+    '<div class="dash">' + covP + attP + '</div>' + chartsP +
+    '<div class="panel"><h2>Data og lagring</h2><div class="pb">' + statusP + '</div></div>';
 };
+
+/* Tooltip til dashboard og diagrammer */
+const TIP = document.createElement('div'); TIP.id = 'tip'; document.body.appendChild(TIP);
+document.addEventListener('mouseover', e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (!t) { TIP.style.display = 'none'; return; } TIP.innerHTML = esc(t.dataset.tip).replace(/\n/g, '<br>'); TIP.style.display = 'block'; });
+document.addEventListener('mousemove', e => { if (TIP.style.display !== 'block') return; const w = TIP.offsetWidth, hh = TIP.offsetHeight; let x = e.clientX + 14, y = e.clientY + 14; if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + hh > innerHeight - 8) y = e.clientY - hh - 14; TIP.style.left = x + 'px'; TIP.style.top = y + 'px'; });
+document.addEventListener('scroll', () => { TIP.style.display = 'none'; }, true);
+Object.assign(ACT, {
+  dashWeek: el => { S.dashWeek = +el.dataset.o; render(); },
+  dashUnstaffed: () => { S.module = 'vagtplan'; S.plan.view = '26w'; S.plan.anchor = C.monday(C.todayDn()); S.plan.f = { user: '', role: '', type: '', abs: '', unstaffed: true, manual: false }; render(); }
+});
 
 /* =====================================================================
    VAGTPLAN
@@ -2310,9 +2456,9 @@ VIEWS.vagtplan = function () {
   if (f.user) chips.push(['user', uname(f.user)]); if (f.role) chips.push(['role', f.role]); if (f.type) chips.push(['type', C.TYPE_NAMES[f.type]]); if (f.abs) chips.push(['abs', f.abs]);
   if (f.unstaffed) chips.push(['unstaffed', 'Kun ubemandede']); if (f.manual) chips.push(['manual', 'Kun manuelt ændrede']);
   h += '<div class="subbar"><span class="stat"><b>' + inRange.length + '</b> vagtblokke</span><span class="stat' + (nUns ? ' bad' : '') + '"><b>' + nUns + '</b> ubemandede</span><span class="stat' + (nViol ? ' bad' : '') + '"><b>' + nViol + '</b> regelbrud</span>' +
-    (chips.length ? '<span class="sp"></span>' + chips.map(([k, l]) => '<span class="fchip">' + esc(l) + '<button data-act="planClearOne" data-k="' + k + '" title="Fjern filter">✕</button></span>').join('') + '<button class="btn sm ghost" data-act="planClear">Ryd filtre</button>' : '<span class="sp"></span><span class="hint">Klik på en vagt for at redigere den</span>') + '</div>';
+    (chips.length ? '<span class="sp"></span>' + chips.map(([k, l]) => '<span class="fchip">' + esc(l) + '<button data-act="planClearOne" data-k="' + k + '" title="Fjern filter">✕</button></span>').join('') + '<button class="btn sm ghost" data-act="planClear">Ryd filtre</button>' : '<span class="sp"></span><span class="hint">' + (RO ? 'Skrivebeskyttet visning – klik på en vagt for detaljer' : 'Klik på en vagt for at redigere den') + '</span>') + '</div>';
   if (!D.users.length) h += '<div class="msg">Der er ingen medarbejdere endnu. <a href="#" data-act="nav" data-m="medarbejdere">Opret medarbejdere</a> eller <a href="#" data-act="open">åbn en Excel-fil</a>.</div>';
-  h += '<div class="mwrap">' + matrixHTML({ from, to, blocks: D.blocks, users: C.sortUsers(D.users), absences: D.absences, f, viol }) + '</div>';
+  h += '<div class="mwrap">' + matrixHTML({ from, to, blocks: D.blocks, users: C.sortUsers(D.users), absences: D.absences, f, viol, readonly: RO }) + '</div>';
   h += legendHTML();
   return h;
 };
@@ -2629,12 +2775,23 @@ function renderStatusDropbox() {
     else if (DBX.saving) { cls = 'warn'; txt = 'Gemmer …'; }
     else if (S.dirty) { cls = 'warn'; txt = S.autoSave ? 'Gemmes om lidt' : 'Ændringer ikke gemt'; }
     else { cls = 'ok'; txt = 'Gemt i Dropbox'; }
-    h = fileboxHTML('Dropbox', cls, txt, '<b title="' + esc(DBX.path) + '">' + esc(baseName(DBX.path)) + '</b><br>' + (DBX.lastSaved ? 'Senest ' + esc(fmtWhen(DBX.lastSaved)) : '') + (DBX.account ? ' · ' + esc(DBX.account) : ''),
+    if (RO) { cls = S.saveError ? 'err' : 'ok'; txt = S.saveError ? 'Fejl ved hentning' : 'Skrivebeskyttet'; }
+    h = RO ? fileboxHTML('Dropbox', cls, txt, '<b title="' + esc(DBX.path) + '">' + esc(baseName(DBX.path)) + '</b><br>' + (DBX.lastSaved ? 'Opdateret ' + esc(fmtWhen(DBX.lastSaved)) : '') + (DBX.account ? ' · ' + esc(DBX.account) : ''), '<button data-act="dbxReload">Hent nyeste</button>', '<button data-act="dbxPick">Skift fil</button><button data-act="dbxLogout">Log ud</button>') :
+    fileboxHTML('Dropbox', cls, txt, '<b title="' + esc(DBX.path) + '">' + esc(baseName(DBX.path)) + '</b><br>' + (DBX.lastSaved ? 'Senest ' + esc(fmtWhen(DBX.lastSaved)) : '') + (DBX.account ? ' · ' + esc(DBX.account) : ''),
       '<div class="fbrow"><button class="' + (S.dirty ? 'pri' : '') + '" data-act="save" title="Gem i Dropbox nu (Ctrl+S)">Gem nu</button><button data-act="dbxReload" title="Hent kollegernes seneste ændringer">Hent nyeste</button></div>',
       '<label class="auto" title="Gem automatisk 3 sekunder efter hver ændring"><input type="checkbox" data-act="toggleAuto"' + (S.autoSave ? ' checked' : '') + '>Gem automatisk</label><button data-act="dbxPick">Skift fil</button>');
   }
   $('#filebox').innerHTML = h;
   renderBanner('<button class="btn sm pri" data-act="dbxLogin">Log ind med Dropbox</button><button class="btn sm" data-act="toLocal">Brug lokal fil</button>');
+}
+
+/** Skrivebeskyttet visning af én vagt (index2.html) */
+function showBlockInfo(id) {
+  const b = D.blocks[id] || C.blockFromId(id); if (!b) return;
+  const inact = (D.settings.inactiveBlocks || []).includes(id);
+  const who = inact ? 'Ikke nødvendig' : !D.blocks[id] ? 'Ikke planlagt endnu' : b.userId ? uname(b.userId) : 'Ubemandet';
+  const u = userById(b.userId);
+  modal({ title: C.TYPE_NAMES[b.type] + (b.type === 'NV' ? ' ' + b.slot : ''), body: '<p style="margin-top:0">' + esc(C.blockLabel(b)) + '</p><p style="font-size:18px;font-weight:650;margin:6px 0">' + esc(who) + '</p>' + (u ? '<p class="muted small">' + esc(u.role) + (u.email ? ' · <a href="mailto:' + esc(u.email) + '">' + esc(u.email) + '</a>' : '') + '</p>' : '') + '<p class="small muted" style="margin-bottom:0">Skrivebeskyttet visning – vagter ændres i Vagtplanlægger.</p>' });
 }
 
 /* =====================================================================
@@ -3265,7 +3422,7 @@ async function dbxLogin() {
     modal({ title: 'Dropbox kræver en webadresse', body: '<p>Dropbox-login virker ikke, når appen er åbnet direkte fra en fil på computeren. Åbn appen fra dens webadresse, fx GitHub Pages:</p><p><code>https://roberthendel-dk.github.io/vagtplan/</code></p><p class="muted small">Du kan stadig arbejde med en lokal Excel-fil herfra.</p>' });
     return;
   }
-  if (S.dirty) await persistNow();
+  if (S.dirty && !RO) await persistNow();
   const verifier = randStr(64), state = randStr(16);
   sessionStorage.setItem('vp_dbx_verifier', verifier); sessionStorage.setItem('vp_dbx_state', state);
   const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
@@ -3388,7 +3545,7 @@ async function showDbxPicker(path) {
     folders.map(f => '<div class="cand" style="cursor:pointer" data-act="dbxGo" data-path="' + esc(f.path_display) + '">📁 ' + esc(f.name) + '</div>').join('') +
     files.map(f => '<div class="cand" style="cursor:pointer" data-act="dbxOpen" data-path="' + esc(f.path_display) + '">📄 <b>' + esc(f.name) + '</b><span class="why">' + esc(fmtWhen(f.server_modified)) + '</span></div>').join('') +
     (!folders.length && !files.length ? '<div class="empty">Ingen mapper eller Excel-filer her.</div>' : '') + '</div>' +
-    '<div class="row" style="margin-top:12px"><label class="f" style="flex:1">Opret ny vagtplanfil i denne mappe<input type="text" id="dbxNew" value="Vagtplan.xlsx"></label><button class="btn" data-act="dbxCreate" data-path="' + esc(path) + '">Opret her</button></div>' +
+    (RO ? '' : '<div class="row" style="margin-top:12px"><label class="f" style="flex:1">Opret ny vagtplanfil i denne mappe<input type="text" id="dbxNew" value="Vagtplan.xlsx"></label><button class="btn" data-act="dbxCreate" data-path="' + esc(path) + '">Opret her</button></div>') +
     (D.users.length || Object.keys(D.blocks).length ? '<p class="small muted">Den nye fil oprettes med de data, der er i appen nu.</p>' : '');
 }
 async function openDropboxFile(path, opts) {
@@ -3397,7 +3554,7 @@ async function openDropboxFile(path, opts) {
   const r = readWorkbook(buf);
   const samePath = String(DBX.path).toLowerCase() === String(meta.path_display || path).toLowerCase();
   let restored = false;
-  if (S.dirty && samePath && opts.offerRestore && await confirmDlg('Ikke-gemte ændringer', '<p>Der er ændringer i denne browser, som ikke nåede at blive gemt i Dropbox.</p><p>Vil du gendanne dem? De flettes sammen med den nyeste version af filen.</p>', 'Gendan og flet')) {
+  if (!RO && S.dirty && samePath && opts.offerRestore && await confirmDlg('Ikke-gemte ændringer', '<p>Der er ændringer i denne browser, som ikke nåede at blive gemt i Dropbox.</p><p>Vil du gendanne dem? De flettes sammen med den nyeste version af filen.</p>', 'Gendan og flet')) {
     const base = await IDB.get('dbxBase');
     D = mergeData(base ? JSON.parse(base) : null, D, r.data);
     restored = true;
@@ -3407,13 +3564,15 @@ async function openDropboxFile(path, opts) {
   LSset(LSK.path, DBX.path); setStorage('dropbox');
   S.fileName = baseName(DBX.path); S.handle = null; S.saveError = ''; S.lastSavedAt = DBX.lastSaved;
   S.dirty = restored || (r.added.length > 0);
-  await IDB.set('dbxBase', JSON.stringify(DBX.base));
+  if (!RO) await IDB.set('dbxBase', JSON.stringify(DBX.base));
+  if (RO) S.dirty = false;
   persist(); render();
   if (r.issues.length || r.added.length) showLoadReport(r);
   else if (!opts.quiet) toast(restored ? 'Dine ikke-gemte ændringer er gendannet' : 'Åbnet fra Dropbox: ' + S.fileName);
   if (restored || r.added.length) scheduleAutoSave(500);
 }
 async function saveDropbox(opts) {
+  if (RO) return;
   opts = opts || {};
   if (!DBX.path) { showDbxPicker(''); return; }
   if (!xlsxReady(opts.silent)) return;
@@ -3454,6 +3613,7 @@ async function saveDropbox(opts) {
   }
 }
 function scheduleAutoSave(ms) {
+  if (RO) return;
   if (S.storage !== 'dropbox' || !S.autoSave || !DBX.token || !DBX.path) return;
   clearTimeout(DBX.timer); DBX.timer = setTimeout(() => saveDropbox({ silent: true }), ms || 3000);
 }
@@ -3463,7 +3623,7 @@ async function reloadFromDropbox() {
     const { buf, meta } = await dbxDownload(DBX.path);
     const r = readWorkbook(buf);
     D = r.data; DBX.base = JSON.parse(JSON.stringify(r.data)); DBX.rev = meta.rev; DBX.lastSaved = meta.server_modified || '';
-    IDB.set('dbxBase', JSON.stringify(DBX.base)); persist(); S._keepScroll = true; render(); toast('Nyeste version er hentet fra Dropbox');
+    if (!RO) IDB.set('dbxBase', JSON.stringify(DBX.base)); persist(); S._keepScroll = true; render(); toast('Nyeste version er hentet fra Dropbox');
   } catch (e) { e.auth ? dbxAuthLost() : toast(e.message, true); }
 }
 async function checkRemote() {
@@ -3480,7 +3640,7 @@ async function checkRemote() {
     if (S.dirty || DBX.saving) return;
     const r = readWorkbook(buf);
     D = r.data; DBX.base = JSON.parse(JSON.stringify(r.data)); DBX.rev = meta.rev; DBX.lastSaved = meta.server_modified || '';
-    IDB.set('dbxBase', JSON.stringify(DBX.base)); persist();
+    if (!RO) IDB.set('dbxBase', JSON.stringify(DBX.base)); persist();
     if (!document.querySelector('dialog[open]')) { S._keepScroll = true; render(); } else renderStatus();
     toast('Opdateret med nyeste ændringer fra Dropbox');
   } catch (e) { if (e.auth) dbxAuthLost(); }
@@ -3566,8 +3726,8 @@ Object.assign(ACT, {
 (async function init() {
   try { S.bannerClosed = sessionStorage.getItem('vp_banner') === '1'; } catch (e) { }
   await IDB.open();
-  const raw = await IDB.get('state');
-  const meta = await IDB.get('meta') || {};
+  const raw = RO ? null : await IDB.get('state');
+  const meta = RO ? {} : (await IDB.get('meta') || {});
   if (raw) {
     try {
       const d = JSON.parse(raw);
@@ -3583,7 +3743,7 @@ Object.assign(ACT, {
   const q = new URLSearchParams(location.search);
   if (q.has('code') || q.has('error')) setStorage('dropbox');
   if (S.storage === 'dropbox') { S.fileName = DBX.path ? baseName(DBX.path) : ''; S.handle = null; render(); await bootDropbox(); return; }
-  const h = await IDB.get('handle');
+  const h = RO ? null : await IDB.get('handle');
   if (h && hasFS) {
     S.handle = h; S.fileName = S.fileName || h.name;
     await ensurePerm(h, false);
