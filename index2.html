@@ -3261,7 +3261,7 @@ VIEWS.arkiv = function () {
   for (const id of [...A.sel]) if (!D.archive.some(a => a.id === id)) A.sel.delete(id);
   let h = '<div class="toolbar"><input type="search" placeholder="Søg titel, kommentar, navn…" data-bind="arch.q" data-rr value="' + esc(A.q) + '"><span class="lbl">År</span><select data-bind="arch.year" data-rr>' + opt('', 'Alle', A.year) + yearOptions(A.year, 5, 3) + '</select><span class="lbl">Uge</span><input type="number" min="1" max="53" style="width:62px" data-bind="arch.week" data-rr value="' + esc(A.week) + '">' +
     '<span class="lbl">Periode</span><input type="date" data-bind="arch.from" data-rr value="' + esc(A.from) + '"> – <input type="date" data-bind="arch.to" data-rr value="' + esc(A.to) + '"><span class="sp"></span>' +
-    (A.sel.size === 2 ? '<button class="btn" data-act="archCompare">Sammenlign de to valgte</button>' : '<span class="small muted">Vælg to versioner for at sammenligne</span>') +
+    (A.sel.size === 2 ? '<button class="btn" data-act="archCompare">Sammenlign de to valgte</button>' : '<span class="small muted">Sæt flueben for at sammenligne to versioner eller slette flere</span>') +
     (A.sel.size && !RO ? '<button class="btn dan" data-act="archDelete">Slet ' + A.sel.size + ' valgte…</button>' : '') + '</div>';
   h += '<div class="panel">';
   if (!list.length) h += '<div class="empty">' + (D.archive.length ? 'Ingen versioner matcher.' : 'Arkivet er tomt. Versioner arkiveres automatisk før generering, nulstilling og gendannelse – og manuelt med knappen ovenfor.') + '</div>';
@@ -3270,7 +3270,7 @@ VIEWS.arkiv = function () {
     for (const a of list) {
       const sm = C.archiveSummary(a);
       h += '<tr><td><input type="checkbox" data-act="archSel" data-id="' + esc(a.id) + '"' + (A.sel.has(a.id) ? ' checked' : '') + '></td><td class="n"><b>' + esc(a.version) + '</b></td><td>' + (a.title ? '<b>' + esc(a.title) + '</b><br>' : '') + '<span class="small muted">' + esc(a.reason) + (a.comment ? ' · ' + esc(a.comment) : '') + '</span></td><td>' + esc(C.fmtStamp(a.at)) + '</td><td>' + C.fmtISO(a.start) + ' – ' + C.fmtISO(a.end) + '</td><td class="n">' + sm.weeks + '</td><td class="n">' + sm.blocks + ' <span class="muted small">(' + sm.shifts + ' dage)</span></td><td class="n">' + sm.users + '</td>' +
-        '<td style="white-space:nowrap"><button class="btn sm pri" data-act="archOpen" data-id="' + esc(a.id) + '">Åbn</button><button class="btn sm" data-act="archExport" data-id="' + esc(a.id) + '">Eksportér</button><button class="btn sm" data-act="archRestore" data-id="' + esc(a.id) + '">Gendan…</button><button class="btn sm ghost" data-act="archDelete" data-id="' + esc(a.id) + '" title="Slet permanent">Slet…</button></td></tr>';
+        '<td style="white-space:nowrap"><button class="btn sm pri" data-act="archOpen" data-id="' + esc(a.id) + '">Åbn</button><button class="btn sm" data-act="archExport" data-id="' + esc(a.id) + '">Eksportér</button><button class="btn sm" data-act="archRestore" data-id="' + esc(a.id) + '">Gendan…</button><button class="btn sm dan" data-act="archDelete" data-id="' + esc(a.id) + '" title="Slet denne version permanent">Slet</button></td></tr>';
     }
     h += '</tbody></table></div>';
   }
@@ -3289,7 +3289,7 @@ function archiveView() {
   const full = S.arch.anchor === 'all';
   const from = full ? C.monday(s) : S.arch.anchor, to = full ? C.monday(e) + 6 : S.arch.anchor + 27;
   const sm = C.archiveSummary(a);
-  let h = '<div class="toolbar"><button class="btn" data-act="archBack">‹ Tilbage til arkivet</button><span class="sp"></span><button class="btn" data-act="archNav" data-d="-7">‹ Forrige uge</button><button class="btn" data-act="archNav" data-d="7">Næste uge ›</button><button class="btn" data-act="archAll">Hele versionen</button><button class="btn" data-act="archPrint" data-id="' + esc(a.id) + '">Print</button><button class="btn" data-act="archExport" data-id="' + esc(a.id) + '">Eksportér</button><button class="btn" data-act="archRestore" data-id="' + esc(a.id) + '">Gendan…</button><button class="btn dan" data-act="archDelete" data-id="' + esc(a.id) + '">Slet…</button></div>';
+  let h = '<div class="toolbar"><button class="btn" data-act="archBack">‹ Tilbage til arkivet</button><span class="sp"></span><button class="btn" data-act="archNav" data-d="-7">‹ Forrige uge</button><button class="btn" data-act="archNav" data-d="7">Næste uge ›</button><button class="btn" data-act="archAll">Hele versionen</button><button class="btn" data-act="archPrint" data-id="' + esc(a.id) + '">Print</button><button class="btn" data-act="archExport" data-id="' + esc(a.id) + '">Eksportér</button><button class="btn" data-act="archRestore" data-id="' + esc(a.id) + '">Gendan…</button><button class="btn dan" data-act="archDelete" data-id="' + esc(a.id) + '">Slet version</button></div>';
   h += '<div class="msg"><b>Version ' + esc(a.version) + (a.title ? ' – ' + esc(a.title) : '') + '</b> · skrivebeskyttet · arkiveret ' + esc(C.fmtStamp(a.at)) + ' · ' + esc(a.reason) + (a.comment ? ' · ' + esc(a.comment) : '') + '<br>Periode ' + C.fmtISO(a.start) + ' – ' + C.fmtISO(a.end) + ' · ' + sm.blocks + ' vagtblokke · ' + sm.users + ' medarbejdere</div>';
   h += '<div class="mwrap">' + matrixHTML({ from, to, blocks: C.archiveToBlocks(a), users: archiveUsers(a), readonly: true, f: {} }) + '</div>' + legendHTML();
   return h;
